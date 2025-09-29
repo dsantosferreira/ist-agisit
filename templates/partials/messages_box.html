@@ -1,0 +1,12 @@
+{% if messages is defined %}
+    <div 
+        id="messages_wrapper" 
+        hx-get="{{ url_for('get_new_messages', group_id=group_id) }}"
+        hx-swap="afterbegin"
+        hx-trigger="every 1s"
+    >
+        {% include "partials/messages.html" %}
+    </div>
+{% else %}
+    <h1>Click a group to read their messages</h1>
+{% endif %}

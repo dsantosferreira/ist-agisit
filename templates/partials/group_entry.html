@@ -1,0 +1,26 @@
+{% if swap %}
+<div id="modal" hx-swap-oob="delete"></div>
+
+<div id="group_list" hx-swap-oob="afterbegin">
+{% endif %}
+    <div 
+        class="group"
+        hx-get="{{ url_for('get_messages', group_id=group['id']) }}"
+        hx-target="#message_box"
+        hx-swap="innerHTML"
+        hx-trigger="click"
+    >
+        {% if group['private_chat_username'] is none %}
+            {{ group['name'] }}
+        {% else %}
+            {{ group['private_chat_username'] }}
+        {% endif %}
+        {% if group["msg"] %}
+            {% if group["msg"]["unseen"] %} (New Message!) {% endif %}
+            <p> {{ group["msg"]["sender"] }}: {{ group["msg"]["text"] }} </p>
+            <p> {{ group["msg"]["time"] }} </p>
+        {% endif %}
+    </div>
+{% if swap %}
+</div>
+{% endif %}
