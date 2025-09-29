@@ -42,8 +42,8 @@ def register():
                 return redirect(url_for("login"))
 
         flash(error)
-
-    return render_template('register.html')
+    
+    return render_template('auth/register.html')
 
 
 @app.route('/login', methods=('GET', 'POST'))
@@ -66,7 +66,7 @@ def login():
 
         flash(error)
 
-    return render_template('login.html')
+    return render_template('auth/login.html')
 
 @app.route('/logout')
 def logout():
