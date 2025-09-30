@@ -11,6 +11,38 @@ app.config['SECRET_KEY'] = secrets.token_hex(24)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:postgres@localhost/agi'
 db.init_app(app)
 
+
+# Auxiliary checks
+MIN_USERNAME_LENGTH = 3
+MAX_USERNAME_LENGTH = 20
+
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 20
+
+
+def checkValidUsername(username):
+    if not username:
+        return 'Username is required.'
+    if len(username) > MAX_USERNAME_LENGTH:
+        return "Username must not be longer than 20 characters."
+    if len(username) < MIN_USERNAME_LENGTH:
+        return "Username must be at least 3 characters long."
+
+    return None
+
+def checkValidPassword(password):
+    if not password:
+        return 'Password is required.'
+    if len(password) > MAX_PASSWORD_LENGTH:
+        return "Password must not be longer than 20 characters."
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return "Password must be at least 8 characters long."
+
+    return None
+
+
+# Routing
+
 @app.route("/")
 def index():
     return render_template('index.html')
@@ -22,10 +54,7 @@ def register():
         password = request.form['password']
         error = None
 
-        if not username:
-            error = 'Username is required.'
-        elif not password:
-            error = 'Password is required.'
+        error = checkValidUsername(username) or checkValidPassword(password)
 
         if error is None:
             try:
@@ -52,11 +81,15 @@ def login():
         username = request.form['username']
         password = request.form['password']
         error = None
+        user = None
 
-        user = User.query.filter_by(username=username).first()
+        error = checkValidUsername(username) or checkValidPassword(password)
 
-        if user is None or not user.check_password(password):
-            error = 'Incorrect Login!'
+        if error is None:
+            user = User.query.filter_by(username=username).first()
+
+            if user is None or not user.check_password(password):
+                error = 'Incorrect Login!'
 
         if error is None:
             session.clear()
