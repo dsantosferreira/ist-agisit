@@ -6,10 +6,9 @@
         placeholder="Type a message"
         rows="1"
         hx-post="{{ url_for('new_message') }}"
-        hx-vals='{"group_id": "{{ group_id }}", "user_id": "1"}'
+        hx-vals='{"group_id": "{{ group_id }}", "user_id": "{{ user_id }}"}'
         hx-target="#messages_wrapper"
         hx-swap="afterbegin"
         hx-trigger="keyup[key=='Enter' && !shiftKey]"
-        _="on htmx:afterRequest reset() me"
     ></textarea>
 {% endif %}

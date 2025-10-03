@@ -1,10 +1,19 @@
+import os
+from dotenv import load_dotenv
 from flask import Flask, render_template, request, make_response
 from sqlalchemy import create_engine, MetaData, select, insert, or_, update
 from datetime import datetime
 
+load_dotenv()
+
+PSQL_USER = os.getenv("PSQL_USER")
+PSQL_PASSWORD = os.getenv('PSQL_PASSWORD')
+DB_ADDR = os.getenv("DB_ADDR")
+DB_NAME = os.getenv("DB_NAME")
+
 app = Flask(__name__)
 # TODO: setup .env file when deploying
-engine = create_engine("postgresql+psycopg2://<psql_user>:<psql_password>@<ip_address>/my_app_db")
+engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
 metadata = MetaData()
 metadata.reflect(bind=engine)
 
@@ -49,7 +58,7 @@ def get_messages(group_id):
         message["time"] = message["time"].strftime("%H:%Mh")
         messages_data.append(message)
     
-    return render_template("partials/message_area.html", messages=messages_data, group_id=group_id)
+    return render_template("partials/message_area.html", messages=messages_data, group_id=group_id, user_id=user_id)
 
 @app.route("/messages/<int:group_id>/recent")
 def get_new_messages(group_id):
@@ -98,7 +107,7 @@ def new_message():
         )
 
         message = {"text": message, "mine": True, "time": msg_time.strftime("%H:%Mh")}
-    return render_template("partials/new_message.html", messages = [message])
+    return render_template("partials/new_message.html", messages=[message], group_id=group_id, user_id=user_id)
 
 @app.route("/group")
 def search_groups():
