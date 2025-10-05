@@ -112,6 +112,7 @@ def new_message():
 @app.route("/group")
 def search_groups():
     query = request.args.get("group_search", "")
+    active_group = request.args.get("active_group", "")
 
     # TODO: Change this to use sessions
     user_id = 1
@@ -134,6 +135,8 @@ def search_groups():
                 .order_by(messages_table.c.time.desc())
                 .limit(1)
             ).mappings().first()
+
+            group["active"] = active_group != "" and group["id"] == int(active_group)
             
             if msg:
                 msg = dict(msg)
@@ -149,7 +152,6 @@ def search_groups():
                     .where(user_group_table.c.group_id==group["id"], user_group_table.c.user_id==user_id)
                 ).mappings().first()
 
-                print(result)
                 msg["unseen"] = result["last_seen"] < msg["time"] and msg["sender"] != sender_id
                 group["time"] = msg["time"]
                 group["msg"] = msg

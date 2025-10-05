@@ -3,22 +3,28 @@
 
 <div id="group_list" hx-swap-oob="afterbegin">
 {% endif %}
-    <div 
-        class="group"
+    <div
+        class="group_entry {% if group['active'] %} active {% endif %}"
         hx-get="{{ url_for('get_messages', group_id=group['id']) }}"
         hx-target="#message_box"
         hx-swap="innerHTML"
         hx-trigger="click"
+        hx-on:click="document.querySelectorAll('.active').forEach(el => htmx.removeClass(el, 'active'));
+                    document.getElementById('active_group').value = '{{ group['id'] }}';
+                    htmx.addClass(this, 'active')"
+        hx-sync="#group_search:queue"
     >
         {% if group['private_chat_username'] is none %}
-            {{ group['name'] }}
+            <div class="group_entry_name">{{ group['name'] }}</div> 
         {% else %}
-            {{ group['private_chat_username'] }}
+            <div class="group_entry_name">{{ group['private_chat_username'] }}</div> 
         {% endif %}
         {% if group["msg"] %}
-            {% if group["msg"]["unseen"] %} (New Message!) {% endif %}
-            <p> {{ group["msg"]["sender"] }}: {{ group["msg"]["text"] }} </p>
-            <p> {{ group["msg"]["time"] }} </p>
+            <div class="group_entry_time"> {{ group["msg"]["time"] }} </div>
+            <div class="group_entry_text"> {{ group["msg"]["sender"] }}: {{ group["msg"]["text"] }} </div>
+            {% if group["msg"]["unseen"] %} <i style="color:#878EEA" class="fas fa-circle group_entry_notification"></i> {% endif %}
+        {% else %}
+            <div class="italic group_entry_text"> There are no messages for now... </div>
         {% endif %}
     </div>
 {% if swap %}

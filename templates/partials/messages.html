@@ -2,15 +2,15 @@
     {# Assume the messages are already ordered by datetime #}
     {% if message["mine"] %}
         <div class="message my_msg">
-            <h4>You</h4>
-            <p>{{ message["text"] }}</p>
-            <p>{{ message["time"] }}</p>
+            <div class="message_sender_name">You</div>
+            <div class="message_text">{{ message["text"] }}</div>
+            <div class="message_time">{{ message["time"] }}</div>
         </div>
     {% else %}
         <div class="message their_msg">
-            <h4>{{ message["username"] }}</h4>
-            <p>{{ message["text"] }}</p>
-            <p>{{ message["time"] }}</p>
+            <div class="message_sender_name">{{ message["username"] }}</div>
+            <div class="message_text">{{ message["text"] }}</div>
+            <div class="message_time">{{ message["time"] }}</div>
         </div>
     {% endif %}
 {% endfor %}
