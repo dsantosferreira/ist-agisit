@@ -1,0 +1,10 @@
+{% if messages is defined %}
+    <div 
+        id="messages_wrapper" 
+        hx-get="http://localhost:5000/messages/recent/{{ group_id }}"
+        hx-swap="afterbegin"
+        hx-trigger="every 1s"
+    >
+        {% include "messages.html" %}
+    </div>
+{% endif %}
