@@ -1,9 +1,12 @@
 import os
 import requests
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, make_response, Response
+from flask import Flask, render_template, request, make_response, Response, session, g, redirect, url_for
 from sqlalchemy import create_engine, MetaData, select, insert, or_, update
 from datetime import datetime
+
+from models import db, User
+import secrets
 
 load_dotenv()
 
@@ -20,6 +23,7 @@ MESSAGE_PORT = os.getenv("MESSAGE_PORT")
 
 app = Flask(__name__)
 # TODO: setup .env file when deploying
+app.config['SECRET_KEY'] = secrets.token_hex(24)
 engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
 metadata = MetaData()
 metadata.reflect(bind=engine)
@@ -30,7 +34,10 @@ user_group_table = metadata.tables["user_group"]
 messages_table = metadata.tables["message"]
 
 @app.route("/")
-def initial_page():
+def index():
+    if session.get('user_id') is None:
+        return render_template('base.html')
+    
     return render_template("message_page.html")
 
 @app.route("/messages/<int:group_id>")
@@ -94,3 +101,52 @@ def create_group():
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/group", data=data)
     
     return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+
+@app.before_request
+def load_logged_in_user():
+    """
+    user_id = session.get('user_id')
+
+    
+    if user_id is None:
+        g.user = None
+    else:
+        g.user = User.query.get(user_id)
+    """
+
+# AUTH
+
+@app.route('/register', methods=('GET', 'POST'))
+def register():
+    
+    if request.method == 'POST':
+        data = {"username": request.form['username'], "password": request.form['password']}
+        res = requests.post(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/register", data=data)
+    else:
+        return render_template("auth/register.html")
+    
+    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+
+
+@app.route('/login', methods=('GET', 'POST'))
+def login():
+    
+    if request.method == 'POST':
+        data = {"username": request.form['username'], "password": request.form['password']}
+        res = requests.post(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/login", data=data)
+    
+        if res.ok:
+            session.clear()
+            jsonuser = res.json()["user"]
+            session['user_id'] = jsonuser["id"]
+
+            return redirect(url_for("index"))
+    else:
+        return render_template("auth/login.html")
+    
+    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('index'))

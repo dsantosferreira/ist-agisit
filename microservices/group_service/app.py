@@ -64,7 +64,7 @@ def search_groups(user_id):
         # Fetch the last message from each group
         for group in results:
             group = dict(group)
-            res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/last_message/{group["id"]}")
+            res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/last_message/{group['id']}")
             if not res.ok:
                 print("Error while fetching most recent message from group")
             msg = res.json()["message"]
