@@ -1,0 +1,204 @@
+---
+
+# common
+- hosts: all
+  remote_user: root
+  gather_facts: true
+
+  tasks:
+  - name: install git
+    apt:
+      name: git
+      state: present
+      update_cache: yes
+    register: apt_status
+    until: apt_status is success
+    delay: 6
+    retries: 10
+
+# web
+- hosts: web
+  remote_user: root
+  gather_facts: true
+
+  tasks:
+  - name: install nginx
+    apt:
+      name: nginx
+      state: present
+    register: apt_status
+    until: apt_status is success
+    delay: 6
+    retries: 10
+
+  - name: write our nginx.conf
+    template:
+      src: /root/agisit25_g7/web/nginx.conf.j2
+      dest: /etc/nginx/nginx.conf
+    notify: restart nginx
+
+  - name: write our /etc/nginx/sites-available/default
+    template:
+      src: /root/agisit25_g7/web/default-site.j2
+      dest: /etc/nginx/sites-available/default
+    notify: restart nginx
+
+  - name: deploy website content
+    template:
+      src: /root/agisit25_g7/web/index.html.j2  # TODO  Adjusted path
+      dest: /usr/share/nginx/html/index.html
+
+  - name: Ensure nginx is started and enabled on boot
+    service:
+      name: nginx
+      state: started
+      enabled: yes
+
+  handlers:
+
+  - name: restart nginx
+    service:
+      name: nginx
+      state: restarted
+
+# balancer
+- hosts: balancer
+  remote_user: root
+  gather_facts: true
+
+  tasks:
+  - name: install haproxy and socat
+    apt:
+      pkg: ['haproxy', 'socat']
+      state: latest
+    register: apt_status
+    until: apt_status is success
+    delay: 6
+    retries: 10
+
+  - name: enable haproxy
+    lineinfile:
+      path: /etc/default/haproxy
+      regexp: "^ENABLED.+$"
+      line: "ENABLED=1"
+      state: present
+
+  - name: deploy haproxy config
+    template:
+      src: /root/agisit25_g7/web/haproxy.cfg.j2
+      dest: /etc/haproxy/haproxy.cfg
+      mode: 0644
+      validate: haproxy -f %s -c -q
+    notify: restart haproxy
+
+  - name: Ensure HAProxy is started and enabled on boot.
+    service:
+      name: haproxy
+      state: started
+      enabled: yes
+
+  handlers:
+
+  - name: restart haproxy
+    service:
+      name: haproxy
+      state: restarted
+
+# backend
+- hosts: backend
+  remote_user: root
+  gather_facts: true
+
+  tasks:
+    - name: install Python and pip
+      apt:
+        pkg: 
+        - python3        
+        - python3-pip
+        - python3-dev     
+        - libpq-dev        
+        - build-essential
+        - libffi-dev     
+        - libssl-dev
+        state: present
+        update_cache: yes
+      register: apt_status
+      until: apt_status is success
+      delay: 6
+      retries: 10
+
+    - name: create venv
+      command: python3 -m venv /root/venv
+      args:
+        creates: /root/venv
+
+    - name: upgrade pip in venv
+      pip:
+        name: pip
+        executable: /root/venv/bin/pip
+        state: latest
+
+    - name: install Flask in venv
+      pip:
+        name: Flask
+        executable: /root/venv/bin/pip
+      register: pip_status        
+      until: pip_status is success 
+      delay: 6                   
+      retries: 10
+
+    - name: copy requirements.txt to remote
+      copy:
+        src: /root/agisit25_g7/requirements.txt
+        dest: /root/requirements.txt
+
+    - name: install dependencies from requirements.txt
+      pip:
+        requirements: /root/requirements.txt
+        executable: /root/venv/bin/pip
+      register: pip_status
+      until: pip_status is success
+      delay: 6
+      retries: 10
+
+    - name: ensure microservices directory exists
+      file:
+        path: /opt/microservices
+        state: directory
+        mode: '0755'
+
+    - name: copy Flask app
+      copy:
+        src: /root/agisit25_g7/microservices/{{ item }}
+        dest: /opt/microservices/{{ item }}/
+        recursive: yes
+      loop:
+       - auth_service
+       - group_service
+       - message_service
+
+    - name: check app.py exists
+      stat:
+        path: /opt/microservices/{{ item }}/app.py
+      loop:
+        - auth_service
+        - group_service
+        - message_service
+      register: app_stat
+    - debug:
+        var: app_stat
+
+    - name: list files in auth_service
+      command: ls -l /opt/microservices/auth_service
+      register: ls_auth
+    - debug:
+        var: ls_auth.stdout_lines
+
+    # - name: start Flask apps in loop
+    #   command: /root/venv/bin/python /opt/microservices/{{ item }}/app.py
+    #   async: 0
+    #   poll: 0
+    #   loop:
+    #     - auth_service
+    #     - group_service
+    #     - message_service

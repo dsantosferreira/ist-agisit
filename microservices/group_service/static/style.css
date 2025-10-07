@@ -1,0 +1,313 @@
+body {
+	color: white;
+	height: 100vh;
+	margin: 0;
+	font-family: 'Roboto', sans-serif;
+}
+
+#message_page_wrapper {
+	display: flex;
+	flex-direction: row;
+	height: 100%;
+	background-color: #161732;
+}
+
+#message_box {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	width: 75%;
+	background-color: #252849;
+	padding: 0.5em;
+	margin: 1em;
+	border-radius: 1.5em;
+}
+
+#messages_wrapper {
+	margin-bottom: 1em;
+	display: flex;
+	flex-direction: column-reverse;
+	row-gap: 1.5em;
+	overflow-y: scroll;
+	padding: 0.5em;
+}
+
+#groupbar {
+	width: 25%;
+	padding: 1em 1em 0em 1em;
+	margin: 1em;
+	background-color: #252849;
+	display: flex;
+	flex-direction: column;
+	gap: 1em;
+	border-radius: 1.5em;
+}
+
+.selected_group {
+	background-color: #252849;
+}
+
+#group_list {
+	display: flex;
+	flex-direction: column;
+	gap: 1em;
+	overflow-y: scroll;
+	padding-left: 1em;
+	padding-right: 1em;	
+	color: white;
+}
+
+.group_entry {
+	display: grid;
+	grid-template-rows: 1fr 1fr;
+	grid-template-columns: 4fr 1fr;
+	align-items: center;
+	row-gap: 1em;
+	padding: 0.9em;
+	border-radius: 1.5em 1.5em 1.5em 1.5em;
+}
+
+.group_entry:hover,
+.active {
+	background-color: #2E325C;
+}
+
+.group_entry_name {
+	grid-column: 1 / 2;
+	grid-row: 1 / 2;
+	align-self: center;
+	justify-self: left;
+	font-weight: bold;
+	font-size: 1.1em;
+}
+
+.group_entry_time {
+	grid-column: 2 / 3;
+	grid-row: 1 / 2;
+	justify-self: right;
+}
+
+.group_entry_text {
+	grid-column: 1 / 2;
+	grid-row: 2 / 3;
+	justify-self: left;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 100%;
+}
+
+.group_entry_notification {
+	grid-column: 2 / 3;
+	grid-row: 2 / 3;
+	justify-self: right;
+}
+
+.italic {
+	font-style: italic;
+}
+
+#groups_header {
+	display: flex;
+	flex-direction: row;
+	gap: 1em;
+	align-items: center;
+}
+
+#group_search {
+	border: none;
+	background-color: #1F233F;
+	padding: 1em;
+	border: 2px solid white;
+	border-radius: 2em 2em 2em 2em;
+	margin-bottom: 0.5em;
+	color: white;
+}
+
+#group_search:focus {
+	outline: none;
+	background-color: #1F233F;
+}
+
+#group_search:hover:not(:focus) {
+	background-color: #2E325C;
+}
+
+#groups_title {
+  	flex-grow: 4;
+}
+
+.group_btn {
+	border: 2px solid white;
+	height: 3em;
+	width: 3em;
+	border-radius: 50%;
+}
+
+.message {
+	background-color: lightgoldenrodyellow;
+	max-width: 50%;
+	padding: 0.1em 0.5em;
+	display: grid;
+	grid-template-columns: 4fr 1fr;
+	grid-template-rows: auto 1fr;
+	align-items: center;
+	padding: 0.5em;
+	row-gap: 0.4em
+}
+
+.message_sender_name {
+	grid-column: 1 / 2;
+	grid-row: 1 / 2;
+	justify-self: left;
+	font-weight: bold;
+}
+
+.message_text {
+	grid-column: 1 / 3;
+	grid-row: 2 / 3;
+	justify-self: left;
+	overflow-wrap: break-word;
+	max-width: 100%;
+}
+
+.message_time {
+	grid-column: 2 / 3;
+	grid-row: 1 / 2;
+	justify-self: right;
+}
+
+.their_msg {
+	align-self: flex-start;
+	background-color: #2E325C;
+	border-radius: 1.2em 1.2em 1.2em 0;
+}
+
+.my_msg {
+	align-self: flex-end;
+	background-color: #878eea;
+	border-radius: 1.2em 1.2em 0 1.2em;
+}
+
+textarea {
+	resize: none;
+	font-size: 1.2em;
+	min-width: 95%;
+	border: 2px solid white;    /* explicit border */
+	appearance: none;           /* disable OS border styling */
+	-moz-appearance: none;
+	color:white;
+	background-color: #1F233F;
+	padding: 1em;
+	border-radius: 2em 2em 2em 2em;
+	font-family: 'Roboto', sans-serif;
+	font-size: 0.9em;
+}
+
+textarea:focus {
+	outline: none;
+	background-color: #1F233F;
+}
+
+textarea:hover:not(:focus) {
+	background-color: #2E325C;
+}
+
+.error {
+	color: red
+}
+
+.success {
+	color: green
+}
+
+/* MODAL FROM HTMX */
+
+/***** MODAL DIALOG ****/
+#modal {
+	/* Underlay covers entire screen. */
+	position: fixed;
+	top:0px;
+	bottom: 0px;
+	left:0px;
+	right:0px;
+	background-color:rgba(0,0,0,0.5);
+	z-index:1000;
+
+	/* Flexbox centers the .modal-content vertically and horizontally */
+	display:flex;
+	flex-direction:column;
+	align-items:center;
+
+	/* Animate when opening */
+	animation-name: fadeIn;
+	animation-duration:150ms;
+	animation-timing-function: ease;
+	color: black
+}
+
+#modal > .modal-underlay {
+	/* underlay takes up the entire viewport. This is only
+	required if you want to click to dismiss the popup */
+	position: absolute;
+	z-index: -1;
+	top:0px;
+	bottom:0px;
+	left: 0px;
+	right: 0px;
+}
+
+#modal > .modal-content {
+	/* Position visible dialog near the top of the window */
+	margin-top:10vh;
+
+	/* Sizing for visible dialog */
+	width:80%;
+	max-width:600px;
+
+	/* Display properties for visible dialog*/
+	border:solid 1px #999;
+	border-radius:8px;
+	box-shadow: 0px 0px 20px 0px rgba(0,0,0,0.3);
+	background-color:white;
+	padding:20px;
+
+	/* Animate when opening */
+	animation-name:zoomIn;
+	animation-duration:150ms;
+	animation-timing-function: ease;
+}
+
+#modal.closing {
+	/* Animate when closing */
+	animation-name: fadeOut;
+	animation-duration:150ms;
+	animation-timing-function: ease;
+}
+
+#modal.closing > .modal-content {
+	/* Animate when closing */
+	animation-name: zoomOut;
+	animation-duration:150ms;
+	animation-timing-function: ease;
+}
+
+@keyframes fadeIn {
+	0% {opacity: 0;}
+	100% {opacity: 1;}
+}
+
+@keyframes fadeOut {
+	0% {opacity: 1;}
+	100% {opacity: 0;}
+}
+
+@keyframes zoomIn {
+	0% {transform: scale(0.9);}
+	100% {transform: scale(1);}
+}
+
+@keyframes zoomOut {
+	0% {transform: scale(1);}
+	100% {transform: scale(0.9);}
+}

@@ -1,0 +1,16 @@
+{% if error is defined %}
+    <p class="error" id="add_user_error" hx-swap-oob="true"> {{ error }} </p>
+{% else %}
+    <div id="add_user_error" hx-swap-oob="true"></div>
+{% endif %}
+
+{% if success is defined %}
+    <p class="success" id="new_group_success" hx-swap-oob="true"> {{ success }} </p>
+{% else %}
+    <div id="new_group_success" hx-swap-oob="true"></div>
+{% endif %}
+
+{% if new_user %}
+    <p> {{ new_user['username'] }} </p>
+    <input type="hidden" name="group_users" value="{{ new_user['id'] }}">
+{% endif %}

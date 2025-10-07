@@ -12,14 +12,14 @@ class User(db.Model):
 
     username = db.Column(db.String(20), unique = True, nullable = False)
 
-    passwordHash = db.Column(db.String(128), nullable = False)
+    password_hash = db.Column(db.String(128), nullable = False)
 
     salt = db.Column(db.String(32), nullable = False)
 
 
     def set_password(self, password):
         self.salt = secrets.token_hex(16)
-        self.passwordHash = generate_password_hash(password + self.salt)
+        self.password_hash = generate_password_hash(password + self.salt)
 
     def check_password(self, password):
-        return check_password_hash(self.passwordHash, password + self.salt)
+        return check_password_hash(self.password_hash, password + self.salt)

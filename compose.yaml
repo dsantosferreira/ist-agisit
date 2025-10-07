@@ -1,0 +1,79 @@
+networks:
+  agisit_net:
+    name: agisit25_g7_network
+    driver: bridge
+
+services:
+  mgmt:
+    build: .
+    container_name: mgmt
+    volumes:
+    - type: bind
+      source: .
+      target: /root/agisit25_g7
+    - type: bind
+      source: ssh-keys
+      target: /root/.ssh
+    networks:
+      - agisit_net
+
+  web1:
+    build: .
+    container_name: web1
+    networks:
+      - agisit_net
+
+  balancer1:
+    build: .
+    container_name: balancer1
+    ports:
+      - 8080:80
+    networks:
+      - agisit_net
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: agisit
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - agisit_net
+
+  auth:
+    build: .
+    container_name: auth
+    depends_on:
+      - postgres
+    environment:
+      DB_HOST: postgres
+    networks:
+      - agisit_net
+
+  group:
+    build: .
+    container_name: group
+    depends_on:
+      - postgres
+    environment:
+      DB_HOST: postgres
+    networks:
+      - agisit_net
+
+  message:
+    build: .
+    container_name: message
+    depends_on:
+      - postgres
+    environment:
+      DB_HOST: postgres
+    networks:
+      - agisit_net
+
+volumes:
+  postgres-data:

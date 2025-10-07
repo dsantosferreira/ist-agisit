@@ -1,0 +1,27 @@
+<!-- TODO: do not send current user once sessions are handled -->
+<div id="modal" _="on closeModal add .closing then wait for animationend then remove me">
+	<div class="modal-underlay" _="on click trigger closeModal"></div>
+	<div class="modal-content">
+		<h1>Create a new group</h1>
+		<label for="group_name">Group name:</label>
+		<input type="text" name="group_name" id="group_name" required>
+
+		<p>Write the name of a user to add it to the group</p>
+		<form
+			hx-post="{{ url_for('add_user_input') }}"
+			hx-trigger="submit"
+			hx-swap="beforeend"
+			hx-target="#new_group_form"
+			hx-include="[name='group_users']"
+		>
+			<input type="text" name="user">
+			<button type="submit">Add user</button>
+			<div id="add_user_error"></div>
+			<div id="new_group_success"></div>
+		</form>
+		<h2>Current Group</h2>
+		<p>You</p>
+		{% include "partials/new_group_form.html" %}
+		<button class="btn danger" _="on click trigger closeModal">Close</button>
+	</div>
+</div>
