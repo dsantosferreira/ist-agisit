@@ -1,7 +1,7 @@
 ---
 
 # common
-- hosts: all
+- hosts: all:!postgres  
   remote_user: root
   gather_facts: true
 
@@ -115,6 +115,7 @@
         pkg: 
         - python3        
         - python3-pip
+        - python3-venv
         - python3-dev     
         - libpq-dev        
         - build-essential
@@ -126,6 +127,17 @@
       until: apt_status is success
       delay: 6
       retries: 10
+
+    - name: ensure python3-venv is installed
+      apt:
+        name: python3-venv
+        state: present
+        update_cache: yes
+
+    - name: remove old venv if broken
+      file:
+        path: /root/venv
+        state: absent
 
     - name: create venv
       command: python3 -m venv /root/venv
@@ -170,13 +182,13 @@
     - name: copy Flask app
       copy:
         src: /root/agisit25_g7/microservices/{{ item }}
-        dest: /opt/microservices/{{ item }}/
-        recursive: yes
+        dest: /opt/microservices/{{ item }}
       loop:
        - auth_service
        - group_service
        - message_service
-
+      
+      # DEBUGGING TASKS
     - name: check app.py exists
       stat:
         path: /opt/microservices/{{ item }}/app.py
@@ -193,6 +205,18 @@
       register: ls_auth
     - debug:
         var: ls_auth.stdout_lines
+
+    - name: list files in group_service
+      command: ls -l /opt/microservices/group_service
+      register: ls_group
+    - debug:
+        var: ls_group.stdout_lines
+
+    - name: list files in message_service
+      command: ls -l /opt/microservices/message_service
+      register: ls_message
+    - debug:
+        var: ls_message.stdout_lines
 
     # - name: start Flask apps in loop
     #   command: /root/venv/bin/python /opt/microservices/{{ item }}/app.py
