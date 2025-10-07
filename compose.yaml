@@ -55,6 +55,16 @@ services:
     networks:
       - agisit_net
 
+  group:
+    build: .
+    container_name: group
+    depends_on:
+      - postgres
+    environment:
+      DB_HOST: postgres
+    networks:
+      - agisit_net
+
   message:
     build: .
     container_name: message

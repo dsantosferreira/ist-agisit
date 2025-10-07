@@ -6,7 +6,6 @@
   gather_facts: true
 
   tasks:
-
   - name: install git
     apt:
       name: git
@@ -23,7 +22,6 @@
   gather_facts: true
 
   tasks:
-
   - name: install nginx
     apt:
       name: nginx
@@ -47,7 +45,7 @@
 
   - name: deploy website content
     template:
-      src: /root/agisit25_g7/web/index.html.j2
+      src: /root/agisit25_g7/web/index.html.j2  # TODO  Adjusted path
       dest: /usr/share/nginx/html/index.html
 
   - name: Ensure nginx is started and enabled on boot
@@ -69,7 +67,6 @@
   gather_facts: true
 
   tasks:
-
   - name: install haproxy and socat
     apt:
       pkg: ['haproxy', 'socat']
@@ -115,7 +112,14 @@
   tasks:
     - name: install Python and pip
       apt:
-        pkg: ['python3', 'python3-pip', 'python3-venv', 'build-essential']
+        pkg: 
+        - python3        
+        - python3-pip
+        - python3-dev     
+        - libpq-dev        
+        - build-essential
+        - libffi-dev     
+        - libssl-dev
         state: present
         update_cache: yes
       register: apt_status
@@ -143,34 +147,58 @@
       delay: 6                   
       retries: 10
 
-    # - name: copy Flask app
-    #   copy:
-    #    src: /root/agisit25_g7/backend/{{ item }}
-    #    dest: /opt/backend/{{ item }}
-    #   loop:
-    #    - login
-    #    - register
-    #    - write
-    #    - read
-    #    - request_last_seen
+    - name: copy requirements.txt to remote
+      copy:
+        src: /root/agisit25_g7/requirements.txt
+        dest: /root/requirements.txt
 
-    # - name: install Python dependencies
-    #   pip:
-    #     requirements: /opt/backend/{{ item }}/requirements.txt
-    #     executable: pip3
-    #   loop:
-    #     - login
-    #     - register
-    #     - write
-    #     - read
-    #     - request_last_seen
+    - name: install dependencies from requirements.txt
+      pip:
+        requirements: /root/requirements.txt
+        executable: /root/venv/bin/pip
+      register: pip_status
+      until: pip_status is success
+      delay: 6
+      retries: 10
 
-    # - name: start Flask app
-    #   shell: |
-    #     nohup python3 /opt/backend/{{ item }}/app.py &
+    - name: ensure microservices directory exists
+      file:
+        path: /opt/microservices
+        state: directory
+        mode: '0755'
+
+    - name: copy Flask app
+      copy:
+        src: /root/agisit25_g7/microservices/{{ item }}
+        dest: /opt/microservices/{{ item }}/
+        recursive: yes
+      loop:
+       - auth_service
+       - group_service
+       - message_service
+
+    - name: check app.py exists
+      stat:
+        path: /opt/microservices/{{ item }}/app.py
+      loop:
+        - auth_service
+        - group_service
+        - message_service
+      register: app_stat
+    - debug:
+        var: app_stat
+
+    - name: list files in auth_service
+      command: ls -l /opt/microservices/auth_service
+      register: ls_auth
+    - debug:
+        var: ls_auth.stdout_lines
+
+    # - name: start Flask apps in loop
+    #   command: /root/venv/bin/python /opt/microservices/{{ item }}/app.py
+    #   async: 0
+    #   poll: 0
     #   loop:
-    #     - login
-    #     - register
-    #     - write
-    #     - read
-    #     - request_last_seen
+    #     - auth_service
+    #     - group_service
+    #     - message_service

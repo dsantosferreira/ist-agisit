@@ -4,7 +4,7 @@ default:
   @just --list
 
 # Nodes definition
-nodes := "balancer1 web1 auth message postgres"
+nodes := "balancer1 web1 auth group message postgres"
 
 inventory:
   #!/usr/bin/env bash
@@ -18,12 +18,10 @@ inventory:
   echo "balancer1" >> ansible/inventory.ini
 
   echo "[web]" >> ansible/inventory.ini
-  for node in "web1"; do
-    echo "$node" >> ansible/inventory.ini
-  done
+  echo "web1" >> ansible/inventory.ini
 
   echo "[backend]" >> ansible/inventory.ini
-  for node in "auth" "message"; do
+  for node in "auth" "group" "message"; do
       echo "$node" >> ansible/inventory.ini
   done
 
