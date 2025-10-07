@@ -1,0 +1,37 @@
+<html>
+<title># AGISIT LABS #</title>
+
+<!--
+http://stackoverflow.com/questions/22223270/vertically-and-horizontally-center-a-div-with-css
+http://css-tricks.com/centering-in-the-unknown/
+http://jsfiddle.net/6PaXB/
+-->
+
+<style>.block {text-align: center;margin-bottom:10px;}.block:before {content: '';display: inline-block;height: 100%;vertical-align: middle;margin-right: -0.25em;}.centered {display: inline-block;vertical-align: middle;width: 300px;}</style>
+
+<body>
+<div class="block" style="height: 99%;">
+    <div class="centered">
+        <h1>AGISIT LAB2 \o/</h1>
+        <br />
+        <h1>{{ ansible_hostname }} </h1>
+
+	<p><b>System Uptime:</b> {{ ansible_uptime_seconds }} seconds</p>
+	<p><b>Processors:</b> {{ ansible_processor_vcpus }}</p>
+	<p><b>Total Memory:</b> {{ ansible_memtotal_mb }} MB</p>
+	<p><b>Free Memory:</b> {{ ansible_memfree_mb }} MB</p>
+
+        <pre>
+  ------------------------
+                   \   ^__^
+                          \  (**)\_______
+                             (__)\       )\/\
+                              U  ||----w |
+                                 ||     ||
+
+
+        </pre>
+    </div>
+</div>
+</body>
+</html>
