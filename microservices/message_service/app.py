@@ -27,9 +27,9 @@ messages_table = metadata.tables["message"]
 # TODO: Check if it is ok to add redundancy in message schame (adding the username of the sender)
 @app.route("/api/messages/<int:group_id>")
 def get_messages(group_id):
-    print("Hello?")
     messages_data = []
-    user_id = 1 # Replace this by the real user_id in the session
+    user_id = int(request.form["user_id"])
+
     with engine.begin() as conn:
         # Get all messages of group
         result = conn.execute(
@@ -40,7 +40,7 @@ def get_messages(group_id):
 
         # Get ids of all senders
         user_ids = {msg["sender"] for msg in result}
-        params = [("id", user_id) for user_id in user_ids]
+        params = [("id", id) for id in user_ids]
 
         # Get username of each sender
         res = requests.get(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/username", params=params)
@@ -55,11 +55,13 @@ def get_messages(group_id):
     for row in result:
         message = dict(row)
         message["username"] = usernames[str(message["sender"])]
+        print("DEBUG MESSAGE", message["sender"], user_id)
+        print(type(message["sender"]), type(user_id))
         message["mine"] = message["sender"] == user_id
         message["time"] = message["time"].strftime("%H:%Mh")
         messages_data.append(message)
     
-    return render_template("message_area.html", messages=messages_data, group_id=group_id, user_id=user_id)
+    return jsonify({"messages": messages_data, "group_id": group_id, "user_id": user_id})
 
 @app.route("/api/messages/recent/<int:group_id>/<int:user_id>")
 def get_new_messages(group_id, user_id):
@@ -102,7 +104,7 @@ def get_new_messages(group_id, user_id):
             message["time"] = message["time"].strftime("%H:%Mh")
             messages_data.append(message)
 
-    return render_template("messages.html", messages=messages_data, group_id=group_id)
+    return jsonify({"messages": messages_data, "group_id": group_id})
 
 @app.route("/api/message", methods=["POST"])
 def new_message():
@@ -119,7 +121,8 @@ def new_message():
             print("Error while updating last_seen in get_messages")
 
         message = {"text": message, "mine": True, "time": msg_time.strftime("%H:%Mh")}
-    return render_template("new_message.html", messages=[message], group_id=group_id, user_id=user_id)
+
+    return jsonify({"messages": [message], "group_id": group_id, "user_id": user_id})
 
 @app.route("/api/last_message/<int:group_id>")
 def last_message(group_id):

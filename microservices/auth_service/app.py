@@ -1,10 +1,8 @@
 import os
-import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request, make_response, redirect, url_for, flash, session, g
-from sqlalchemy import create_engine, MetaData, select, insert, or_, update
+from flask import Flask, jsonify, request
+from sqlalchemy import create_engine, MetaData, select
 from sqlalchemy.exc import IntegrityError
-from datetime import datetime
 import secrets
 
 from models import db, User
@@ -65,13 +63,9 @@ def checkValidPassword(password):
     return None
 
 
-# Routing
-
-@app.route("/")
-def index():
-    return render_template('index.html')
-
 # API
+
+# Returns all usernames of the ids that are given
 @app.route("/api/username")
 def get_usernames():
     user_ids = request.args.getlist("id")
@@ -85,8 +79,9 @@ def get_usernames():
             ).mappings().fetchone()
             res[user_id] = result["username"]
     
-    return res, 200
+    return res
 
+# Returns the user corresponding to the given id
 @app.route("/api/user")
 def get_user():
     user_id = request.args.get("id")
@@ -96,61 +91,57 @@ def get_user():
             select(users_table).where(users_table.c.username == user_id)
         ).mappings().first()
     
-    return jsonify({"user": dict(result)})
+    if result:
+        return jsonify({"user": dict(result)})
+    else:
+        return jsonify({"user": None})
 
 
 # Register/Login/Logout
-
-@app.route('/api/register', methods=('GET', 'POST'))
+@app.route('/api/register', methods=['POST'])
 def register():
-    if request.method == 'POST':
-        username = request.form['username']
-        password = request.form['password']
-        error = None
+    username = request.form['username']
+    password = request.form['password']
+    error = None
 
-        error = checkValidUsername(username) or checkValidPassword(password)
+    error = checkValidUsername(username) or checkValidPassword(password)
 
-        if error is None:
-            try:
-                user = User(username=username)
-                user.set_password(password)
+    if error is None:
+        try:
+            user = User(username=username)
+            user.set_password(password)
 
-                db.session.add(user)
-                db.session.commit()
+            db.session.add(user)
+            db.session.commit()
 
-            except IntegrityError:
-                db.session.rollback()
-                error = f"User '{username}' already registered!"
-            else:
-                return render_template('base.html')
+        except IntegrityError:
+            db.session.rollback()
+            error = f"User '{username}' already registered!"
+        else:
+            return '', 201
 
-        flash(error)
-    
-    return render_template('auth/register.html')
+    return jsonify({"error": error}), 422
 
 
-@app.route('/api/login', methods=('GET', 'POST'))
+@app.route('/api/login', methods=["POST"])
 def login():
-    if request.method == 'POST':
-        username = request.form['username']
-        password = request.form['password']
-        error = None
-        user = None
+    username = request.form['username']
+    password = request.form['password']
+    error = None
+    user = None
 
-        error = checkValidUsername(username) or checkValidPassword(password)
+    error = checkValidUsername(username) or checkValidPassword(password)
 
-        if error is None:
-            user = User.query.filter_by(username=username).first()
+    if error is None:
+        user = User.query.filter_by(username=username).first()
 
-            if user is None or not user.check_password(password):
-                error = 'Incorrect Login!'
+        if user is None or not user.check_password(password):
+            error = 'Incorrect Login!'
 
-        if error is None:
-            return jsonify({"user": user.toDict()})
+    if error is None:
+        return jsonify({"user": {"id": user.id, "username": user.username}}), 200
 
-        flash(error)
-
-    return jsonify({"user": user.toDict()})
+    return jsonify({"error": error}), 422
 
     
 # Creates tables and starts app

@@ -1,11 +1,9 @@
 import os
 import requests
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, make_response, Response, session, g, redirect, url_for
-from sqlalchemy import create_engine, MetaData, select, insert, or_, update
-from datetime import datetime
+from flask import Flask, render_template, request, make_response, Response, session, g, redirect, url_for, flash
+from sqlalchemy import create_engine, MetaData
 
-from models import db, User
 import secrets
 
 load_dotenv()
@@ -37,21 +35,28 @@ messages_table = metadata.tables["message"]
 def index():
     if session.get('user_id') is None:
         return render_template('base.html')
-    
-    return render_template("message_page.html")
+    else:
+        return render_template("message_page.html")
 
 @app.route("/messages/<int:group_id>")
 def get_messages(group_id):
-    res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}")
+    if session.get("user_id") is None:
+            return render_template('base.html')
+
+    data = {"user_id": session.get("user_id")}
+    res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}", data=data)
     
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    return render_template("messages/message_area.html", messages=res.json()["messages"], group_id=res.json()["group_id"], user_id=res.json()["user_id"])
 
 @app.route("/messages/recent/<int:group_id>")
 def get_new_messages(group_id):
-    user_id = 1 # Replace this by the real user_id in the session
+    if session.get("user_id") is None:
+        return render_template('base.html')
+    
+    user_id = session.get("user_id")
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/recent/{group_id}/{user_id}")
     
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    return render_template("messages/messages.html", messages=res.json()["messages"], group_id=res.json()["group_id"])
 
 # Add timestamp
 @app.route("/message", methods=["POST"])
@@ -59,92 +64,114 @@ def new_message():
     data = {"message": request.form["message"], "user_id": request.form["user_id"], "group_id": request.form["group_id"]}
     res = requests.post(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/message", data=data)
     
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    return render_template("messages/new_message.html", messages=res.json()["messages"], group_id=res.json()["group_id"], user_id=res.json()["user_id"])
 
 @app.route("/groups")
 def search_groups():
     # TODO: Change this to use sessions
-    user_id = 1
+    if session.get("user_id") is None:
+        return render_template('base.html')
+    
+    user_id = session.get("user_id")
     params = {"group_search": request.args.get("group_search", ""), "active_group": request.args.get("active_group", "")}
     res = requests.get(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/groups/{user_id}", params=params)
-    
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    groups = res.json()["groups"]
+
+    return render_template("groups/group_list.html", groups=groups)
 
 @app.route("/new_chat_modal")
 def get_new_chat_modal():
-    # TODO: change user to current user when using sessions
-    return render_template("partials/new_chat_modal.html", user=1)
+    if session.get("user_id") is None:
+        return render_template('base.html')
+    
+    return render_template("groups/new_chat_modal.html", user=session.get("user_id"))
 
 @app.route("/chat", methods=["POST"])
 def create_new_chat():
-    # TODO: Change this to use sessions
-    data = {"me": request.form["me"], "my_username": "alice", "user": request.form["user"]}
+    if session.get("user_id") is None:
+        return render_template('base.html')
+
+    data = {"me": session.get("user_id"), "my_username": session.get("user_username"), "user": request.form["user"]}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/chat", data=data)
     
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    if res.ok:
+        return render_template("groups/group_entry.html", swap=res.json()["swap"], group=res.json()["group"])
+    else:
+        error = res.json()["error"]
+        return render_template("groups/new_chat_form.html", submit_error=error)
 
 @app.route("/new_group_modal")
 def get_new_group_modal():
-    return render_template("partials/new_group_modal.html", user=1)
+    if session.get("user_id") is None:
+        return render_template('base.html')
+    
+    return render_template("groups/new_group_modal.html", user=session.get("user_id"))
 
 @app.route("/user/modal", methods=["POST"])
 def add_user_input():
-    # TODO: Change this to use sessions
+    if session.get("user_id") is None:
+        return render_template('base.html')
+    
     data = {"user": request.form["user"], "group_users": request.form.getlist("group_users")}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/user/modal", data=data)
-    
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    json = res.json()
+
+    if res.ok:
+        return render_template("groups/add_user_to_group.html", success=json["success"], new_user=json["new_user"])
+    else:
+        return render_template("groups/add_user_error.html", add_user_error=json["error"])
+
 
 @app.route("/group", methods=["POST"])
 def create_group():
+    if session.get("user_id") is None:
+        return render_template('base.html')
+    
     data = {"group_name": request.form["group_name"], "group_users": request.form.getlist("group_users")}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/group", data=data)
-    
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
 
-@app.before_request
-def load_logged_in_user():
-    """
-    user_id = session.get('user_id')
-
-    
-    if user_id is None:
-        g.user = None
+    if res.ok:
+        print("SUCCEESSSSSSS")
+        json = res.json()
+        return render_template("groups/group_entry.html", swap=json["swap"], group=json["group"]), 200
     else:
-        g.user = User.query.get(user_id)
-    """
-
-# AUTH
-
-@app.route('/register', methods=('GET', 'POST'))
-def register():
+        error = res.json()["submit_error"]
+        print("ERROOOOOOR", error)
+        return render_template("groups/new_group_form.html", submit_error=error, user=session.get("user_id")), 422
     
+# AUTH
+@app.route('/register', methods=["GET", "POST"])
+def register():
     if request.method == 'POST':
         data = {"username": request.form['username'], "password": request.form['password']}
         res = requests.post(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/register", data=data)
+        if not res.ok:
+            error = res.json()["error"]
+            flash(error)
+            return render_template("auth/register.html")
+        return render_template("base.html")
     else:
         return render_template("auth/register.html")
-    
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
 
-
-@app.route('/login', methods=('GET', 'POST'))
+@app.route('/login', methods=["GET", "POST"])
 def login():
-    
     if request.method == 'POST':
         data = {"username": request.form['username'], "password": request.form['password']}
         res = requests.post(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/login", data=data)
     
         if res.ok:
             session.clear()
-            jsonuser = res.json()["user"]
-            session['user_id'] = jsonuser["id"]
+            user = res.json()["user"]
+            session['user_id'] = user["id"]
+            session['user_username'] = user["username"]
 
             return redirect(url_for("index"))
+        else:
+            error = res.json()["error"]
+            flash(error)
+            return render_template("auth/login.html")
     else:
         return render_template("auth/login.html")
-    
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
 
 @app.route('/logout')
 def logout():

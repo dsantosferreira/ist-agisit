@@ -1,5 +1,5 @@
 <form 
-    hx-post="http://localhost:5000/chat"
+    hx-post="{{ url_for('create_new_chat') }}"
     hx-trigger="submit"
     hx-swap="outerHTML"
     hx-on::after-request=" if (event.detail.xhr.status === 200) {
@@ -7,7 +7,6 @@
         }"
     >
     <input type="text" name="user">
-    <input type="hidden" name="me", value="1">
     <button type="submit">Confirm</button>
     {% if submit_error %}
         <p class="error" id="new_chat_error"> {{ submit_error }} </p>

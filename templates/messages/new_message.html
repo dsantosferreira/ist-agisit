@@ -1,10 +1,10 @@
-{% include "messages.html" %}
+{% include "messages/messages.html" %}
 <textarea
     id="chat_input"
     name="message"
     placeholder="Type a message"
     rows="1"
-    hx-post="http://localhost:5000/message"
+    hx-post="{{ url_for('new_message') }}"
     hx-vals='{"group_id": "{{ group_id }}", "user_id": "{{ user_id }}"}'
     hx-target="#messages_wrapper"
     hx-swap="afterbegin"

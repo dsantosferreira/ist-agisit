@@ -21,11 +21,11 @@
     <body hx-ext="morph" onload="document.querySelectorAll('.active').forEach(el => el.classList.remove('active')); document.getElementById('active_group').value = '';">
         <div id="message_page_wrapper">
             <div id="groupbar"> 
-                {% include "partials/groupbar.html" %} 
+                {% include "groups/groupbar.html" %} 
             </div>
             {# Add htmx property to fetch recent messages from current time #}
             <div id="message_box">
-                {% include "partials/message_area.html" %}
+                {% include "messages/message_area.html" %}
             </div>
         </div>
     </body>
