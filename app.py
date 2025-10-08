@@ -91,18 +91,12 @@ def create_new_chat():
     if session.get("user_id") is None:
         return render_template('base.html')
 
-    # TODO: Change this to use sessions
-    print("DEBUG", session.get("user_id"), session.get("user_username"))
     data = {"me": session.get("user_id"), "my_username": session.get("user_username"), "user": request.form["user"]}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/chat", data=data)
     
     if res.ok:
         return render_template("groups/group_entry.html", swap=res.json()["swap"], group=res.json()["group"])
     else:
-        print("HERE")
-        print("HERE")
-        print("HERE")
-        print(res.json())
         error = res.json()["error"]
         return render_template("groups/new_chat_form.html", submit_error=error)
 
@@ -120,12 +114,12 @@ def add_user_input():
     
     data = {"user": request.form["user"], "group_users": request.form.getlist("group_users")}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/user/modal", data=data)
+    json = res.json()
 
     if res.ok:
-        json = res.json()
         return render_template("groups/add_user_to_group.html", success=json["success"], new_user=json["new_user"])
     else:
-        return render_template("groups/add_user_to_group.html", error=json["error"])
+        return render_template("groups/add_user_error.html", add_user_error=json["error"])
 
 
 @app.route("/group", methods=["POST"])

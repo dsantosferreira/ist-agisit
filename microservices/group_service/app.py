@@ -108,6 +108,7 @@ def create_new_chat():
     me = request.form["me"]
     my_username = request.form["my_username"]
     user = request.form["user"]
+
     with engine.begin() as conn:
         # Verify the user exists
         params = [("id", user)]
@@ -117,6 +118,9 @@ def create_new_chat():
         if result is None:
             return jsonify({"error": "User with username " + user + " does not exist"}), 422
         user_id = result["id"]
+
+        if int(me) == user_id:
+            return jsonify({"error": "You cannot start a chat with yourself"}), 422
 
         # Verify there isn't a private chat with user already
         ug1 = user_group_table.alias("ug1")

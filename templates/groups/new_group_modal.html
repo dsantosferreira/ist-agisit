@@ -4,7 +4,7 @@
 	<div class="modal-content">
 		<h1>Create a new group</h1>
 		<label for="group_name">Group name:</label>
-		<input type="text" name="group_name" id="group_name" required>
+		<input type="text" name="group_name" id="group_name" form="new_group_form" required>
 
 		<p>Write the name of a user to add it to the group</p>
 		<form
@@ -17,11 +17,10 @@
 			<input type="text" name="user">
 			<button type="submit">Add user</button>
 			<div id="add_user_error"></div>
-			<div id="new_group_success"></div>
 		</form>
 		<h2>Current Group</h2>
 		<p>You</p>
-		{% include "partials/new_group_form.html" %}
+		{% include "groups/new_group_form.html" %}
 		<button class="btn danger" _="on click trigger closeModal">Close</button>
 	</div>
 </div>

@@ -3,7 +3,7 @@
     hx-post="{{ url_for('create_group') }}"
     hx-trigger="submit"
     hx-swap="outerHTML"
-    hx-include="[name='group_name']"
+    hx-validate="true"
     hx-on::after-swap="if (event.detail.xhr.status === 200 && event.detail.xhr.responseURL.includes('/group')) {
             document.getElementById('modal').remove();
         }"
@@ -15,3 +15,5 @@
         {% endif %}
     </div>
 </form>
+
+<button type="submit" form="new_group_form">Confirm</button>

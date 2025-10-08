@@ -1,6 +1,6 @@
 <div id="new_group_error" hx-swap-oob="true">
     {% if error %}
-        <p class="error" id="new_group_error"> {{ submit_error }} </p>
+        <p class="error" id="new_group_error_p"> {{ error }} </p>
     {% endif %}
 </div>
 
@@ -14,3 +14,5 @@
     <p> {{ new_user['username'] }} </p>
     <input type="hidden" name="group_users" value="{{ new_user['id'] }}">
 {% endif %}
+
+<div id="add_user_error" hx-swap-oob="true"></div>
