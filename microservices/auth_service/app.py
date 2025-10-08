@@ -1,7 +1,6 @@
 import os
-import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request, flash, session, g
+from flask import Flask, jsonify, request
 from sqlalchemy import create_engine, MetaData, select
 from sqlalchemy.exc import IntegrityError
 import secrets
@@ -64,12 +63,6 @@ def checkValidPassword(password):
     return None
 
 
-# Routing
-
-@app.route("/")
-def index():
-    return render_template('index.html')
-
 # API
 
 # Returns all usernames of the ids that are given
@@ -98,7 +91,10 @@ def get_user():
             select(users_table).where(users_table.c.username == user_id)
         ).mappings().first()
     
-    return jsonify({"user": dict(result)})
+    if result:
+        return jsonify({"user": dict(result)})
+    else:
+        return jsonify({"user": None})
 
 
 # Register/Login/Logout

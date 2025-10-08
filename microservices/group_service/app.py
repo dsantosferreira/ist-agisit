@@ -1,7 +1,7 @@
 import os
 import requests
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, make_response, Response, jsonify
+from flask import Flask, request, Response, jsonify
 from sqlalchemy import create_engine, MetaData, select, insert, or_, update
 from datetime import datetime
 
@@ -62,6 +62,7 @@ def search_groups(user_id):
         ).mappings().all()
 
         # Fetch the last message from each group
+        # TODO: Instead of doing this, single request to get the messages and single request to get the usernames
         for group in results:
             group = dict(group)
             res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/last_message/{group['id']}")
@@ -100,7 +101,7 @@ def search_groups(user_id):
         
     for group in groups:
         group["time"] = group["time"].strftime("%H:%Mh")
-    return render_template("group_list.html", groups=groups)
+    return jsonify({"groups": groups})
 
 @app.route("/api/chat", methods=["POST"])
 def create_new_chat():
@@ -114,7 +115,7 @@ def create_new_chat():
         result = res.json()["user"]
 
         if result is None:
-            return make_response(render_template("new_chat_form.html", submit_error="User with username " + user + " does not exist"), 422)
+            return jsonify({"error": "User with username " + user + " does not exist"}), 422
         user_id = result["id"]
 
         # Verify there isn't a private chat with user already
@@ -138,7 +139,7 @@ def create_new_chat():
         result = conn.execute(stmt).first()
 
         if result:
-            return make_response(render_template("new_chat_form.html", submit_error="You already have a private chat with " + user), 422)
+            return jsonify({"error": "You already have a private chat with " + user}), 422
         
         # Create chat
         group_create_date = datetime.now()
@@ -157,7 +158,7 @@ def create_new_chat():
         result = dict(result)
         result["time"] = result["create_time"].strftime("%H:%Mh")
 
-        return render_template("group_entry.html", swap=True, group={"id": result['id'], "private_chat_username": user, "time": result["time"]})
+        return jsonify({"swap": True, "group": {"id": result['id'], "private_chat_username": user, "time": result["time"]}}), 200
 
 @app.route("/api/user/modal", methods=["POST"])
 def add_user_input():
@@ -169,15 +170,15 @@ def add_user_input():
         result = res.json()["user"]
 
         if result is None:
-            return render_template("add_user_to_group.html", error="User with username " + user + " does not exist")
+            return jsonify({"error": "User with username " + user + " does not exist"}), 404
         user_id = result["id"]
 
         # Verify user hasn't been added to the group already
         users = request.form.getlist("group_users")
         if str(user_id) in users:
-            return render_template("add_user_to_group.html", error="User with username " + user + " has already been added to the group")
+            return jsonify({"error": "User with username " + user + " has already been added to the group"}), 422
 
-        return render_template("add_user_to_group.html", success="User " + user + " has been added to the group", new_user={"id": user_id, "username": user})
+        return jsonify({"success": "User " + user + " has been added to the group", "new_user": {"id": user_id, "username": user}}), 200
 
 @app.route("/api/group", methods=["POST"])
 def create_group():
@@ -185,7 +186,7 @@ def create_group():
     group_users = request.form.getlist("group_users")
 
     if len(group_users) < 2:
-        return make_response(render_template("new_group_form.html", submit_error="Group has to have at least 2 members"), 422)
+        return jsonify({"submit_error": "Group has to have at least 2 members"}), 422
 
     with engine.begin() as conn:
         group_create_time = datetime.now()
@@ -201,4 +202,4 @@ def create_group():
         result = dict(result)
         result["time"] = result["create_time"].strftime("%H:%Mh")
         
-        return render_template("group_entry.html", swap=True, group={"name": group_name, "id": result["id"], "private_chat_username": None, "time": result["time"]})
+        return jsonify({"swap": True, "group": {"name": group_name, "id": result["id"], "private_chat_username": None, "time": result["time"]}})
