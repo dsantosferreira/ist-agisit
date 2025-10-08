@@ -128,12 +128,6 @@
       delay: 6
       retries: 10
 
-    - name: ensure python3-venv is installed
-      apt:
-        name: python3-venv
-        state: present
-        update_cache: yes
-
     - name: remove old venv if broken
       file:
         path: /root/venv
@@ -159,6 +153,12 @@
       delay: 6                   
       retries: 10
 
+    - name: Ensure psycopg2 is available for Ansible
+      apt:
+        name: python3-psycopg2
+        state: present
+        update_cache: yes
+
     - name: copy requirements.txt to remote
       copy:
         src: /root/agisit25_g7/requirements.txt
@@ -173,6 +173,13 @@
       delay: 6
       retries: 10
 
+    - name: Verify installed packages
+      command: /root/venv/bin/pip list
+      register: pip_list
+
+    - debug:
+        var: pip_list.stdout_lines
+
     - name: ensure microservices directory exists
       file:
         path: /opt/microservices
@@ -181,22 +188,21 @@
 
     - name: copy Flask app
       copy:
-        src: /root/agisit25_g7/microservices/{{ item }}
-        dest: /opt/microservices/{{ item }}
-      loop:
-       - auth_service
-       - group_service
-       - message_service
-      
-      # DEBUGGING TASKS
+        src: /root/agisit25_g7/microservices/{{ inventory_hostname }}_service
+        dest: /opt/microservices/{{ inventory_hostname }}_service/
+        recurse: yes
+
+    # - name: deploy app.py template for Flask apps
+    #   template:
+    #     src: /root/agisit25_g7/microservices/{{ inventory_hostname }}_service/app.py
+    #     dest: /opt/microservices/{{ inventory_hostname }}_service/app.py
+          
+    # DEBUGGING TASKS
     - name: check app.py exists
       stat:
-        path: /opt/microservices/{{ item }}/app.py
-      loop:
-        - auth_service
-        - group_service
-        - message_service
+        path: /opt/microservices/{{ inventory_hostname }}_service/app.py
       register: app_stat
+
     - debug:
         var: app_stat
 
@@ -206,23 +212,21 @@
     - debug:
         var: ls_auth.stdout_lines
 
-    - name: list files in group_service
-      command: ls -l /opt/microservices/group_service
-      register: ls_group
-    - debug:
-        var: ls_group.stdout_lines
+    - name: create database if not exists
+      community.postgresql.postgresql_db:
+        name: "{{ inventory_hostname }}_db"
+        login_user: admin
+        login_password: password
+        login_host: postgres
+        port: 5432
+        state: present
 
-    - name: list files in message_service
-      command: ls -l /opt/microservices/message_service
-      register: ls_message
-    - debug:
-        var: ls_message.stdout_lines
-
-    # - name: start Flask apps in loop
-    #   command: /root/venv/bin/python /opt/microservices/{{ item }}/app.py
-    #   async: 0
-    #   poll: 0
-    #   loop:
-    #     - auth_service
-    #     - group_service
-    #     - message_service
+    - name: start Flask apps in loop
+      command: /root/venv/bin/python /opt/microservices/{{ inventory_hostname }}_service/app.py
+      async: 0
+      poll: 0
+      environment:
+        PSQL_USER: admin
+        PSQL_PASSWORD: password
+        DB_ADDR: postgres
+        DB_NAME: "{{ inventory_hostname }}_db"
