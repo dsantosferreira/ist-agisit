@@ -40,16 +40,23 @@ def index():
 
 @app.route("/messages/<int:group_id>")
 def get_messages(group_id):
-    res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}")
+    if session.get("user_id") is None:
+            return render_template('base.html')
+
+    data = {"user_id": session.get("user_id")}
+    res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}", data=data)
     
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    return render_template("messages/message_area.html", messages=res.json()["messages"], group_id=res.json()["group_id"], user_id=res.json()["user_id"])
 
 @app.route("/messages/recent/<int:group_id>")
 def get_new_messages(group_id):
-    user_id = 1 # Replace this by the real user_id in the session
+    if session.get("user_id") is None:
+        return render_template('base.html')
+    
+    user_id = session.get("user_id")
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/recent/{group_id}/{user_id}")
     
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    return render_template("messages/messages.html", messages=res.json()["messages"], group_id=res.json()["group_id"])
 
 # Add timestamp
 @app.route("/message", methods=["POST"])
@@ -57,7 +64,7 @@ def new_message():
     data = {"message": request.form["message"], "user_id": request.form["user_id"], "group_id": request.form["group_id"]}
     res = requests.post(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/message", data=data)
     
-    return Response(res.content, status=res.status_code, content_type=res.headers['Content-Type'])
+    return render_template("messages/new_message.html", messages=res.json()["messages"], group_id=res.json()["group_id"], user_id=res.json()["user_id"])
 
 @app.route("/groups")
 def search_groups():
