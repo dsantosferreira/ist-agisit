@@ -41,6 +41,8 @@ body {
 	flex-direction: column;
 	gap: 1em;
 	border-radius: 1.5em;
+	position: relative; 
+    padding-bottom: 60px; 
 }
 
 .selected_group {
@@ -54,6 +56,7 @@ body {
 	overflow-y: scroll;
 	padding-left: 1em;
 	padding-right: 1em;	
+	padding-bottom: 100px;
 	color: white;
 }
 
@@ -290,6 +293,34 @@ textarea:hover:not(:focus) {
 	animation-name: zoomOut;
 	animation-duration:150ms;
 	animation-timing-function: ease;
+}
+
+#logout {
+	position: absolute;
+	bottom: 25px;
+	left: 45px;
+	width: 100%;
+}
+
+#auth-input {
+	display: block;
+    padding: 3px;
+    margin-bottom: 20px;
+    border-radius: 6px;
+    background: white;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+#auth-button{
+	display: block;
+    padding: 3px 5px;
+    margin-bottom: 20px;
+    border-radius: 6px;
+    background: white;
+    font-size: 16px;
+    box-sizing: border-box;
+	width: 80px;
 }
 
 @keyframes fadeIn {

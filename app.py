@@ -149,6 +149,8 @@ def register():
             error = res.json()["error"]
             flash(error)
             return render_template("auth/register.html")
+        
+        flash("User successfully registered!")
         return render_template("base.html")
     else:
         return render_template("auth/register.html")

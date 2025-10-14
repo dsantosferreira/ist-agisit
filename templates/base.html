@@ -1,15 +1,20 @@
 <!doctype html>
 <title>{% block title %}{% endblock %} - Flaskr</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+  body {
+    background-color: #161732;
+  }
+</style>
 <nav>
-  <h1>Flaskr</h1>
+  <h1>AGI Project</h1>
   <ul>
     {% if g.user %}
       <li><span>{{ g.user['username'] }}</span>
       <li><a href="{{ url_for('logout') }}">Log Out</a>
     {% else %}
-      <li><a href="{{ url_for('register') }}">Register</a>
-      <li><a href="{{ url_for('login') }}">Log In</a>
+      <li><a href="{{ url_for('register') }}" style="color: white;">Register</a>
+      <li><a href="{{ url_for('login') }}" style="color: white;">Log In</a>
     {% endif %}
   </ul>
 </nav>
