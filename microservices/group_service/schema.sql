@@ -1,11 +1,3 @@
--- Run the following line only once
--- CREATE DATABASE group_db;
-
-\c group_db;
-
-DROP TABLE groups CASCADE;
-DROP TABLE user_group CASCADE;
-
 -- Groups table
 CREATE TABLE IF NOT EXISTS groups (
     id SERIAL PRIMARY KEY,

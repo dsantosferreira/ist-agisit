@@ -5,7 +5,9 @@ networks:
 
 services:
   mgmt:
-    build: .
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
     container_name: mgmt
     volumes:
     - type: bind
@@ -18,62 +20,110 @@ services:
       - agisit_net
 
   web1:
-    build: .
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
     container_name: web1
+    ports:
+      - 5000:5000
     networks:
       - agisit_net
 
   balancer1:
-    build: .
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
     container_name: balancer1
     ports:
       - 8080:80
     networks:
       - agisit_net
 
-  postgres:
-    image: postgres:15
-    container_name: postgres
+  auth_db:
+    container_name: auth_db
+    build:
+      dockerfile: ./docker-images/databases/Dockerfile
+      context: .
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: password
-      POSTGRES_DB: agisit
+      POSTGRES_DB: auth_db
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - auth-postgres-data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "5433:5432"
+    networks:
+      - agisit_net
+  
+  group_db:
+    build:
+      dockerfile: ./docker-images/databases/Dockerfile
+      context: .
+    container_name: group_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: group_db
+    volumes:
+      - groups-postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    networks:
+      - agisit_net
+  
+  message_db:
+    build:
+      dockerfile: ./docker-images/databases/Dockerfile
+      context: .
+    container_name: message_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: message_db
+    volumes:
+      - messages-postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
     networks:
       - agisit_net
 
   auth:
-    build: .
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
     container_name: auth
     depends_on:
-      - postgres
+      - auth_db
     environment:
-      DB_HOST: postgres
+      DB_HOST: auth_db
     networks:
       - agisit_net
 
   group:
-    build: .
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
     container_name: group
     depends_on:
-      - postgres
+      - group_db
     environment:
-      DB_HOST: postgres
+      DB_HOST: group_db
     networks:
       - agisit_net
 
   message:
-    build: .
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
     container_name: message
     depends_on:
-      - postgres
+      - message_db
     environment:
-      DB_HOST: postgres
+      DB_HOST: message_db
     networks:
       - agisit_net
 
 volumes:
-  postgres-data:
+  auth-postgres-data:
+  groups-postgres-data:
+  messages-postgres-data:

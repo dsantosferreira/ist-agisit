@@ -4,7 +4,7 @@ default:
   @just --list
 
 # Nodes definition
-nodes := "balancer1 web1 auth group message postgres"
+nodes := "balancer1 web1 auth group message auth_db group_db message_db"
 
 inventory:
   #!/usr/bin/env bash
@@ -26,7 +26,9 @@ inventory:
   done
 
   echo "[db]" >> ansible/inventory.ini
-  echo "postgres" >> ansible/inventory.ini
+  for node in "auth_db" "group_db" "message_db"; do
+      echo "$node" >> ansible/inventory.ini
+  done
 
 gen-ssh-keys:
   #!/usr/bin/env bash

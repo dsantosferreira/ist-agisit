@@ -10,8 +10,6 @@ load_dotenv()
 
 PSQL_USER = os.getenv("PSQL_USER")
 PSQL_PASSWORD = os.getenv('PSQL_PASSWORD')
-DB_ADDR = os.getenv("DB_ADDR")
-DB_NAME = os.getenv("DB_NAME")
 AUTH_ADDR = os.getenv("AUTH_ADDR")
 AUTH_PORT = os.getenv("AUTH_PORT")
 GROUP_ADDR = os.getenv("GROUP_ADDR")
@@ -22,14 +20,6 @@ MESSAGE_PORT = os.getenv("MESSAGE_PORT")
 app = Flask(__name__)
 # TODO: setup .env file when deploying
 app.config['SECRET_KEY'] = secrets.token_hex(24)
-engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
-metadata = MetaData()
-metadata.reflect(bind=engine)
-
-groups_table = metadata.tables["groups"]
-users_table = metadata.tables["users"]
-user_group_table = metadata.tables["user_group"]
-messages_table = metadata.tables["message"]
 
 @app.route("/")
 def index():
@@ -131,12 +121,10 @@ def create_group():
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/group", data=data)
 
     if res.ok:
-        print("SUCCEESSSSSSS")
         json = res.json()
         return render_template("groups/group_entry.html", swap=json["swap"], group=json["group"]), 200
     else:
         error = res.json()["submit_error"]
-        print("ERROOOOOOR", error)
         return render_template("groups/new_group_form.html", submit_error=error, user=session.get("user_id")), 422
     
 # AUTH
