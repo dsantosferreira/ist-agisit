@@ -295,6 +295,10 @@ textarea:hover:not(:focus) {
 	animation-timing-function: ease;
 }
 
+/*
+	Start of auth elements
+*/
+
 #logout {
 	position: absolute;
 	bottom: 25px;
@@ -303,13 +307,14 @@ textarea:hover:not(:focus) {
 }
 
 #auth-input {
-	display: block;
+	display:block;
     padding: 3px;
     margin-bottom: 20px;
     border-radius: 6px;
     background: white;
     font-size: 16px;
     box-sizing: border-box;
+	width: 80%;
 }
 
 #auth-button{
@@ -322,6 +327,41 @@ textarea:hover:not(:focus) {
     box-sizing: border-box;
 	width: 80px;
 }
+
+#auth_body{
+	display: flex;
+    align-items: center;
+    justify-content: center;
+
+    line-height: 1.5;
+    min-height: 100vh;
+    background: #161732;
+}
+
+#auth_main {
+	background-color: #252849;
+	border-radius: 15px;
+	padding: 20px;
+	width: 400px;
+	height: 500px;
+
+	display: flex;
+	text-align: center;
+	flex-direction: column;
+}
+
+#auth_form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+	padding-top:90px;
+	padding-bottom: 90px;
+}
+
+/*
+	End of auth elements
+*/
 
 @keyframes fadeIn {
 	0% {opacity: 0;}

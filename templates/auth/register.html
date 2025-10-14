@@ -1,15 +1,17 @@
-{% extends 'base.html' %}
+<!doctype html>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
-{% block header %}
-  <h1>{% block title %}Register{% endblock %}</h1>
-{% endblock %}
+<div id="auth_body">
+  <div id="auth_main">
+    <h1>Register</h1>
 
-{% block content %}
-  <form method="post">
-    <label for="username">Username</label>
-    <input name="username" id="auth-input" required>
-    <label for="password">Password</label>
-    <input type="password" name="password" id="auth-input" required>
-    <input type="submit" id="auth-button" value="Register">
-  </form>
-{% endblock %}
+    <form method="post" id="auth_form">
+      <label for="username">Username</label>
+      <input name="username" id="auth-input" required>
+      <label for="password">Password</label>
+      <input type="password" name="password" id="auth-input" required>
+      <input type="submit" id="auth-button" value="Register">
+    </form>
+    <li><a>Already have an account? </a><a href="{{ url_for('login') }}" style="color: white;">Log In</a> </p>
+  </div>
+</div>
