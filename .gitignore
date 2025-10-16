@@ -4,3 +4,7 @@ __pycache__/
 .env
 ssh-keys/
 ansible/inventory.ini
+gcpcloud/keys/
+gcpcloud/.terraform*
+gcpcloud/terraform.tfstate*
+gcpcloud/gcphosts

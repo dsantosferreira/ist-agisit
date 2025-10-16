@@ -1,34 +1,15 @@
 # Use the official Ubuntu base image
-FROM ubuntu:latest
+FROM python:3
 
-# Prevent interactive prompts during package installation
-ENV DEBIAN_FRONTEND=noninteractive
+ARG COPY_FOLDER='web'
 
-# Update package lists and install ansible
-RUN apt-get update && \
-    apt install -y software-properties-common && \
-    apt-add-repository -y -u ppa:ansible/ansible && \
-    apt-get update && \
-    apt-get install -y ansible
+WORKDIR /usr/src/app
 
-# Install facilities
-RUN apt-get install -y supervisor openssh-server iputils-ping
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Create directories for supervisor and sshd
-RUN mkdir -p /var/run/sshd /var/log/supervisor
+COPY ${COPY_FOLDER}/ ./
 
-# Copy supervisor config
-COPY docker-images/common/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+EXPOSE 5000
 
-# Clean cache packages
-RUN apt-get clean all && \
-    rm -rf /var/lib/apt/lists/*
-
-# Adding our new-ly generated key to authorized keys
-ADD ssh-keys/id_rsa.pub /root/.ssh/authorized_keys
-
-# Set working directory
-WORKDIR /root
-
-# Supervisor is our "init". Launches ssh and waits forever.
-CMD ["/usr/bin/supervisord"]
+CMD [ "python", "-m", "flask", "run", "--host=0.0.0.0" ]

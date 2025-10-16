@@ -1,0 +1,20 @@
+---
+- hosts: master
+  become: yes
+  become_user: root
+  become_method: sudo
+  tasks:
+    - name: Send auth db schema for map config
+      copy:
+        src: /root/agisit-g7/microservices/auth_service/schema.sql
+        dest: /root/auth_schema.sql
+    
+    - name: Send auth db schema for map config
+      copy:
+        src: /root/agisit-g7/microservices/group_service/schema.sql
+        dest: /root/group_schema.sql
+    
+    - name: Send auth db schema for map config
+      copy:
+        src: /root/agisit-g7/microservices/message_service/schema.sql
+        dest: /root/message_schema.sql

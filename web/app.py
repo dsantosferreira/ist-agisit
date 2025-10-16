@@ -8,8 +8,6 @@ import secrets
 
 load_dotenv()
 
-PSQL_USER = os.getenv("PSQL_USER")
-PSQL_PASSWORD = os.getenv('PSQL_PASSWORD')
 AUTH_ADDR = os.getenv("AUTH_ADDR")
 AUTH_PORT = os.getenv("AUTH_PORT")
 GROUP_ADDR = os.getenv("GROUP_ADDR")
