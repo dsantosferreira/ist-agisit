@@ -4,7 +4,11 @@
 # ID of the project, find it in the GCP console when clicking 
 # on the project name (on the top dropdown)
 variable "GCP_PROJECT_ID" {
-    default = "agisit-2526-project-g7"
+    default = <your_project_id>
+}
+
+variable "CREDENTIALS_FILE" {
+    default = <your_credentials_file>
 }
 
 # A list of machine types is found at:
