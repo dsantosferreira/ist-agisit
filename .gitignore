@@ -10,3 +10,4 @@ gcpcloud/terraform.tfstate*
 gcpcloud/gcphosts
 gcpcloud/deployment.yaml
 docker_username
+.env_template

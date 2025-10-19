@@ -31,6 +31,11 @@ start-gcp:
   docker build -f docker-images/mgmt/Dockerfile -t mgmt .
   docker run --rm --name mgmt --hostname mgmt -v "$(pwd):/root/agisit-g7" -d mgmt
 
+run-gcp:
+  docker build -f docker-images/mgmt/Dockerfile -t mgmt .
+  docker run --rm --name mgmt --hostname mgmt -v "$(pwd):/root/agisit-g7" -d mgmt
+  docker exec -it mgmt bash -c 'cd agisit-g7/gcpcloud && ./deploy.sh'
+
 stop-gcp:
   docker stop mgmt
 
@@ -67,5 +72,4 @@ create-docker-images:
     docker push ${username}/${docker_target}:latest
   done
 
-deploy: create-docker-images && start-gcp
-  docker exec -it mgmt bash -c 'cd agisit-g7/gcpcloud && ./deploy.sh'
+deploy: create-docker-images && run-gcp
