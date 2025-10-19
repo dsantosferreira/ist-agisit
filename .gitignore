@@ -8,3 +8,5 @@ gcpcloud/keys/
 gcpcloud/.terraform*
 gcpcloud/terraform.tfstate*
 gcpcloud/gcphosts
+gcpcloud/deployment.yaml
+docker_username

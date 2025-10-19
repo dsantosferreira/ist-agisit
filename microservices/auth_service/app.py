@@ -20,7 +20,6 @@ MESSAGE_PORT = os.getenv("MESSAGE_PORT")
 
 # API Init
 app = Flask(__name__)
-# TODO: setup .env file when deploying
 engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
 metadata = MetaData()
 metadata.reflect(bind=engine)

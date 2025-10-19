@@ -4,98 +4,90 @@ networks:
     driver: bridge
 
 services:
-  mgmt:
-    build:
-      dockerfile: ./docker-images/common/Dockerfile
-      context: .
-    container_name: mgmt
-    volumes:
-    - type: bind
-      source: .
-      target: /root/agisit25_g7
-    - type: bind
-      source: ssh-keys
-      target: /root/.ssh
-    networks:
-      - agisit_net
-
   web1:
     build:
       dockerfile: ./docker-images/common/Dockerfile
       context: .
+      args:
+        COPY_FOLDER: "web"
     container_name: web1
+    environment:
+      PORT: 5000
     ports:
       - 5000:5000
     networks:
       - agisit_net
 
-  balancer1:
-    build:
-      dockerfile: ./docker-images/common/Dockerfile
-      context: .
-    container_name: balancer1
-    ports:
-      - 8080:80
-    networks:
-      - agisit_net
-
   auth_db:
-    container_name: auth_db
-    build:
-      dockerfile: ./docker-images/databases/Dockerfile
-      context: .
+    image: postgres:15
+    container_name: auth-db-service
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: ${AUTH_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${AUTH_POSTGRES_PASSWORD}
       POSTGRES_DB: auth_db
     volumes:
-      - auth-postgres-data:/var/lib/postgresql/data
+      - ./microservices/auth_service/schema.sql:/docker-entrypoint-initdb.d/01-init.sql
     ports:
       - "5433:5432"
     networks:
       - agisit_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_POSTGRES_USERNAME} -d auth_db"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
   
   group_db:
-    build:
-      dockerfile: ./docker-images/databases/Dockerfile
-      context: .
-    container_name: group_db
+    image: postgres:15
+    container_name: group-db-service
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: ${GROUP_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${GROUP_POSTGRES_PASSWORD}
       POSTGRES_DB: group_db
     volumes:
-      - groups-postgres-data:/var/lib/postgresql/data
+      - ./microservices/group_service/schema.sql:/docker-entrypoint-initdb.d/01-init.sql
     ports:
       - "5434:5432"
     networks:
       - agisit_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${GROUP_POSTGRES_USERNAME} -d group_db"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
   
   message_db:
-    build:
-      dockerfile: ./docker-images/databases/Dockerfile
-      context: .
-    container_name: message_db
+    image: postgres:15
+    container_name: message-db-service
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: ${MESSAGE_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${MESSAGE_POSTGRES_PASSWORD}
       POSTGRES_DB: message_db
     volumes:
-      - messages-postgres-data:/var/lib/postgresql/data
+      - ./microservices/message_service/schema.sql:/docker-entrypoint-initdb.d/01-init.sql
     ports:
       - "5435:5432"
     networks:
       - agisit_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MESSAGE_POSTGRES_USERNAME} -d message_db"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
 
   auth:
     build:
       dockerfile: ./docker-images/common/Dockerfile
       context: .
-    container_name: auth
+      args:
+        COPY_FOLDER: "microservices/auth_service"
+    container_name: auth-service
     depends_on:
-      - auth_db
+      auth_db:
+        condition: service_healthy
     environment:
       DB_HOST: auth_db
+      PORT: 5001
     networks:
       - agisit_net
 
@@ -103,11 +95,15 @@ services:
     build:
       dockerfile: ./docker-images/common/Dockerfile
       context: .
-    container_name: group
+      args:
+        COPY_FOLDER: "microservices/group_service"
+    container_name: group-service
     depends_on:
-      - group_db
+      group_db:
+        condition: service_healthy
     environment:
       DB_HOST: group_db
+      PORT: 5002
     networks:
       - agisit_net
 
@@ -115,15 +111,14 @@ services:
     build:
       dockerfile: ./docker-images/common/Dockerfile
       context: .
-    container_name: message
+      args:
+        COPY_FOLDER: "microservices/message_service"
+    container_name: message-service
     depends_on:
-      - message_db
+      message_db:
+        condition: service_healthy
     environment:
       DB_HOST: message_db
+      PORT: 5003
     networks:
       - agisit_net
-
-volumes:
-  auth-postgres-data:
-  groups-postgres-data:
-  messages-postgres-data:

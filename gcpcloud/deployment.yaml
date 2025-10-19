@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
       - name: web
-        image: <web-docker-image>
+        image: dsantosferreira/web:latest
         ports:
         - containerPort: 5000
 
@@ -41,9 +41,15 @@ spec:
         - name: POSTGRES_DB
           value: "auth_db"
         - name: POSTGRES_USER
-          value: <user>
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: auth_username
         - name: POSTGRES_PASSWORD
-          value: <password>
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: auth_password
         ports:
         - containerPort: 5432
         volumeMounts:
@@ -90,9 +96,15 @@ spec:
         - name: POSTGRES_DB
           value: "group_db"
         - name: POSTGRES_USER
-          value: <user>
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: group_username
         - name: POSTGRES_PASSWORD
-          value: <password>
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: group_password
         ports:
         - containerPort: 5432
         volumeMounts:
@@ -139,9 +151,15 @@ spec:
         - name: POSTGRES_DB
           value: "message_db"
         - name: POSTGRES_USER
-          value: <user>
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: message_username
         - name: POSTGRES_PASSWORD
-          value: <password>
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: message_password
         ports:
         - containerPort: 5432
         volumeMounts:
@@ -183,7 +201,7 @@ spec:
     spec:
       containers:
       - name: auth-microservice
-        image: <auth_microservice_image>
+        image: dsantosferreira/auth:latest
         ports:
         - containerPort: 5000
 
@@ -205,7 +223,7 @@ spec:
     spec:
       containers:
       - name: group-microservice
-        image: <group_microservice_image>
+        image: dsantosferreira/group:latest
         ports:
         - containerPort: 5000
 
@@ -227,7 +245,7 @@ spec:
     spec:
       containers:
       - name: message-microservice
-        image: <message_microservice_image>
+        image: dsantosferreira/message:latest
         ports:
         - containerPort: 5000
 

@@ -5,14 +5,13 @@ FROM ubuntu:latest
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Update package lists and install ansible
-RUN apt-get update && \
-    apt install -y software-properties-common && \
+RUN apt-get update && apt-get install -y software-properties-common && \
     apt-add-repository -y -u ppa:ansible/ansible && \
     apt-get update && \
     apt-get install -y ansible
 
 # Install facilities
-RUN apt-get install -y supervisor openssh-server iputils-ping jq
+RUN apt-get install -y supervisor openssh-server iputils-ping jq gettext
 
 # Create directories for supervisor and sshd
 RUN mkdir -p /var/run/sshd /var/log/supervisor

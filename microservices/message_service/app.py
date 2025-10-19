@@ -17,7 +17,6 @@ GROUP_ADDR = os.getenv("GROUP_ADDR")
 GROUP_PORT = os.getenv("GROUP_PORT")
 
 app = Flask(__name__)
-# TODO: setup .env file when deploying
 engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
 metadata = MetaData()
 metadata.reflect(bind=engine)

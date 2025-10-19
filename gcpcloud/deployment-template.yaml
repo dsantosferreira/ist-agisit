@@ -1,0 +1,309 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-deployment
+spec:
+  selector:
+    matchLabels:
+      app: web
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: $DOCKER_USERNAME/web:latest
+        ports:
+        - containerPort: 5000
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-db-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth-db
+  template:
+    metadata:
+      labels:
+        app: auth-db
+    spec:
+      containers:
+      - name: auth-db
+        image: postgres:15
+        env:
+        - name: POSTGRES_DB
+          value: "auth_db"
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: auth_username
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: auth_password
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: auth-init-script
+          mountPath: /docker-entrypoint-initdb.d
+      volumes:
+      - name: auth-init-script
+        configMap:
+          name: auth-db-init
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-db-service
+spec:
+  selector:
+    app: auth-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: group-db-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: group-db
+  template:
+    metadata:
+      labels:
+        app: group-db
+    spec:
+      containers:
+      - name: group-db
+        image: postgres:15
+        env:
+        - name: POSTGRES_DB
+          value: "group_db"
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: group_username
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: group_password
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: group-init-script
+          mountPath: /docker-entrypoint-initdb.d
+      volumes:
+      - name: group-init-script
+        configMap:
+          name: group-db-init
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: group-db-service
+spec:
+  selector:
+    app: group-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: message-db-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: message-db
+  template:
+    metadata:
+      labels:
+        app: message-db
+    spec:
+      containers:
+      - name: message-db
+        image: postgres:15
+        env:
+        - name: POSTGRES_DB
+          value: "message_db"
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: message_username
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: message_password
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: message-init-script
+          mountPath: /docker-entrypoint-initdb.d
+      volumes:
+      - name: message-init-script
+        configMap:
+          name: message-db-init
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: message-db-service
+spec:
+  selector:
+    app: message-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-deployment
+spec:
+  selector:
+    matchLabels:
+      app: auth-microservice
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: auth-microservice
+    spec:
+      containers:
+      - name: auth-microservice
+        image: $DOCKER_USERNAME/auth:latest
+        ports:
+        - containerPort: 5000
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: group-deployment
+spec:
+  selector:
+    matchLabels:
+      app: group-microservice
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: group-microservice
+    spec:
+      containers:
+      - name: group-microservice
+        image: $DOCKER_USERNAME/group:latest
+        ports:
+        - containerPort: 5000
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: message-deployment
+spec:
+  selector:
+    matchLabels:
+      app: message-microservice
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: message-microservice
+    spec:
+      containers:
+      - name: message-microservice
+        image: $DOCKER_USERNAME/message:latest
+        ports:
+        - containerPort: 5000
+
+---
+
+# Services
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+spec:
+  selector:
+    app: auth-microservice
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: group-service
+spec:
+  selector:
+    app: group-microservice
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: message-service
+spec:
+  selector:
+    app: message-microservice
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-service
+spec:
+  type: NodePort
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 5000
+      nodePort: 30510
