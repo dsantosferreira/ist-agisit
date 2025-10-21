@@ -60,7 +60,7 @@ create-docker-images:
   scripts/create-message-env.sh
 
   docker login
-  username=$(docker info | awk -F': ' '/Username/ {print $2}')
+  username="$DOCKER_USERNAME"
   echo "$username" > gcpcloud/docker_username;
   docker build -f docker-images/common/Dockerfile --build-arg COPY_FOLDER=web -t web .
   for microservice in {{microservices}}; do
