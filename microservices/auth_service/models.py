@@ -13,7 +13,7 @@ class User(db.Model):
 
     username = db.Column(db.String(20), unique = True, nullable = False)
 
-    password_hash = db.Column(db.String(128), nullable = False)
+    password_hash = db.Column(db.String(256), nullable = False)
 
     salt = db.Column(db.String(32), nullable = False)
 

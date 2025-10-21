@@ -34,14 +34,14 @@ messages_table = metadata.tables["message"]
 @app.route("/")
 def index():
     if session.get('user_id') is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
     else:
         return render_template("message_page.html")
 
 @app.route("/messages/<int:group_id>")
 def get_messages(group_id):
     if session.get("user_id") is None:
-            return render_template('base.html')
+            return redirect(url_for("login"))
 
     data = {"user_id": session.get("user_id")}
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}", data=data)
@@ -51,7 +51,7 @@ def get_messages(group_id):
 @app.route("/messages/recent/<int:group_id>")
 def get_new_messages(group_id):
     if session.get("user_id") is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
     
     user_id = session.get("user_id")
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/recent/{group_id}/{user_id}")
@@ -70,7 +70,7 @@ def new_message():
 def search_groups():
     # TODO: Change this to use sessions
     if session.get("user_id") is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
     
     user_id = session.get("user_id")
     params = {"group_search": request.args.get("group_search", ""), "active_group": request.args.get("active_group", "")}
@@ -82,14 +82,14 @@ def search_groups():
 @app.route("/new_chat_modal")
 def get_new_chat_modal():
     if session.get("user_id") is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
     
     return render_template("groups/new_chat_modal.html", user=session.get("user_id"))
 
 @app.route("/chat", methods=["POST"])
 def create_new_chat():
     if session.get("user_id") is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
 
     data = {"me": session.get("user_id"), "my_username": session.get("user_username"), "user": request.form["user"]}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/chat", data=data)
@@ -103,14 +103,14 @@ def create_new_chat():
 @app.route("/new_group_modal")
 def get_new_group_modal():
     if session.get("user_id") is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
     
     return render_template("groups/new_group_modal.html", user=session.get("user_id"))
 
 @app.route("/user/modal", methods=["POST"])
 def add_user_input():
     if session.get("user_id") is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
     
     data = {"user": request.form["user"], "group_users": request.form.getlist("group_users")}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/user/modal", data=data)
@@ -125,7 +125,7 @@ def add_user_input():
 @app.route("/group", methods=["POST"])
 def create_group():
     if session.get("user_id") is None:
-        return render_template('base.html')
+        return redirect(url_for("login"))
     
     data = {"group_name": request.form["group_name"], "group_users": request.form.getlist("group_users")}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/group", data=data)
