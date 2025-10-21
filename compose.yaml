@@ -11,8 +11,6 @@ services:
       args:
         COPY_FOLDER: "web"
     container_name: web1
-    environment:
-      PORT: 5000
     ports:
       - 5000:5000
     networks:
@@ -85,9 +83,8 @@ services:
     depends_on:
       auth_db:
         condition: service_healthy
-    environment:
-      DB_HOST: auth_db
-      PORT: 5001
+    ports:
+      - "5001:5000"
     networks:
       - agisit_net
 
@@ -101,9 +98,8 @@ services:
     depends_on:
       group_db:
         condition: service_healthy
-    environment:
-      DB_HOST: group_db
-      PORT: 5002
+    ports:
+      - "5002:5000"
     networks:
       - agisit_net
 
@@ -117,8 +113,7 @@ services:
     depends_on:
       message_db:
         condition: service_healthy
-    environment:
-      DB_HOST: message_db
-      PORT: 5003
+    ports:
+      - "5003:5000"
     networks:
       - agisit_net
