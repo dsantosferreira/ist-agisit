@@ -41,7 +41,7 @@ def index():
 @app.route("/messages/<int:group_id>")
 def get_messages(group_id):
     if session.get("user_id") is None:
-            return redirect(url_for("login"))
+        return redirect(url_for("login"))
 
     data = {"user_id": session.get("user_id")}
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}", data=data)
