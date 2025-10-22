@@ -4,8 +4,9 @@ from flask import Flask, jsonify, request
 from sqlalchemy import create_engine, MetaData, select
 from sqlalchemy.exc import IntegrityError
 import secrets
+import uuid, datetime
 
-from models import db, User
+from models import db, User, DBSessions
 
 load_dotenv()
 
@@ -26,6 +27,7 @@ metadata = MetaData()
 metadata.reflect(bind=engine)
 
 users_table = metadata.tables["users"]
+sessions_table = metadata.tables["sessions_table"]
 
 # Auth init
 # TODO: Idk what to do with this - CHANGE?
@@ -62,6 +64,100 @@ def checkValidPassword(password):
 
     return None
 
+
+# Session management
+def createSession(userId):
+    sessionId = str(uuid.uuid4())
+    createdAt = datetime.datetime.now()
+
+    # Store in database
+    session = DBSessions(
+        id = sessionId,
+        user_id = userId,
+        created_at = createdAt
+    )
+    
+    try:
+        db.session.add(session)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return None
+    else:
+        return {"id": sessionId, "user_id": userId, "created_at": createdAt}
+
+
+def getUserSession(userId):
+    session = DBSessions.query.filter(
+        DBSessions.user_id == userId, DBSessions.expired == False
+    ).first()
+    
+    if not session:
+        return None
+    
+    db.session.commit()
+    return session.id
+
+"""
+def deleteSession(id):    
+    session = DBSession.query.get(id)
+
+    if session:
+        db.session.delete(session)
+        db.session.commit()
+        return '', 401
+    
+    error = f"Session doesn't exist!"
+    return jsonify({"error": error})
+"""
+
+@app.route("/api/validate_session")
+def validateSession():
+    userId = request.form.get("userId")
+
+    # No user - checks if there are any non closed sessions from before
+    if userId is None:
+        with engine.connect() as conn:
+            result = conn.execute(
+                select(sessions_table.c.id, sessions_table.c.user_id) 
+                .where(sessions_table.c.expired == False)
+            ).mappings().first()
+            
+        if result:
+            userId = result['user_id']
+
+    else:
+        with engine.connect() as conn:
+            result = conn.execute(
+                select(sessions_table.c.id)
+                .where(sessions_table.c.user_id == userId)
+            ).mappings().first()
+
+    if result:
+        return jsonify({"userId": userId}), 201
+    else:
+        return jsonify({"error": "No session available."}), 422
+
+
+@app.route("/api/logout", methods=['POST'])
+def logout():
+    with engine.connect() as conn:
+        result = conn.execute(
+            select(sessions_table.c.id)
+            .where(sessions_table.c.expired == False)
+        ).mappings().first()
+        
+        if result:
+            # Update the session to set expired = True
+            conn.execute(
+                sessions_table.update()
+                .where(sessions_table.c.id == result['id'])
+                .values(expired=True)
+            )
+            conn.commit()
+            return '', 201
+        else:
+            return jsonify({"error": "Could not logout!"}), 422
 
 # API
 
@@ -139,7 +235,15 @@ def login():
             error = 'Incorrect Login!'
 
     if error is None:
-        return jsonify({"user": {"id": user.id, "username": user.username}}), 200
+        sessionId = getUserSession(user.id)
+
+        if sessionId is None:
+            sessionId = createSession(user.id)
+
+        if sessionId is not None:
+            return jsonify({"user": {"id": user.id, "username": user.username}, "sessionId": sessionId}), 200
+        else:
+            error = "Failed to create session"
 
     return jsonify({"error": error}), 422
 

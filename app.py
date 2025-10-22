@@ -33,27 +33,34 @@ messages_table = metadata.tables["message"]
 
 @app.route("/")
 def index():
-    if session.get('user_id') is None:
-        return redirect(url_for("login"))
-    else:
+    userId = validateSession(None)
+
+    if userId:
+        session['user_id'] = userId
         return render_template("message_page.html")
+    else:
+        return redirect(url_for("login"))
+
 
 @app.route("/messages/<int:group_id>")
 def get_messages(group_id):
-    if session.get("user_id") is None:
+    user_id = validateSession(None)
+
+    if not user_id:
         return redirect(url_for("login"))
 
-    data = {"user_id": session.get("user_id")}
+    data = {"user_id": user_id}
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}", data=data)
     
     return render_template("messages/message_area.html", messages=res.json()["messages"], group_id=res.json()["group_id"], user_id=res.json()["user_id"])
 
 @app.route("/messages/recent/<int:group_id>")
 def get_new_messages(group_id):
-    if session.get("user_id") is None:
+    user_id = validateSession(None)
+
+    if not user_id:
         return redirect(url_for("login"))
     
-    user_id = session.get("user_id")
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/recent/{group_id}/{user_id}")
     
     return render_template("messages/messages.html", messages=res.json()["messages"], group_id=res.json()["group_id"])
@@ -68,11 +75,11 @@ def new_message():
 
 @app.route("/groups")
 def search_groups():
-    # TODO: Change this to use sessions
-    if session.get("user_id") is None:
+    user_id = validateSession(None)
+
+    if not user_id:
         return redirect(url_for("login"))
     
-    user_id = session.get("user_id")
     params = {"group_search": request.args.get("group_search", ""), "active_group": request.args.get("active_group", "")}
     res = requests.get(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/groups/{user_id}", params=params)
     groups = res.json()["groups"]
@@ -81,14 +88,14 @@ def search_groups():
 
 @app.route("/new_chat_modal")
 def get_new_chat_modal():
-    if session.get("user_id") is None:
+    if not validateSession(None):
         return redirect(url_for("login"))
     
     return render_template("groups/new_chat_modal.html", user=session.get("user_id"))
 
 @app.route("/chat", methods=["POST"])
 def create_new_chat():
-    if session.get("user_id") is None:
+    if not validateSession(None):
         return redirect(url_for("login"))
 
     data = {"me": session.get("user_id"), "my_username": session.get("user_username"), "user": request.form["user"]}
@@ -102,14 +109,14 @@ def create_new_chat():
 
 @app.route("/new_group_modal")
 def get_new_group_modal():
-    if session.get("user_id") is None:
+    if not validateSession(None):
         return redirect(url_for("login"))
     
     return render_template("groups/new_group_modal.html", user=session.get("user_id"))
 
 @app.route("/user/modal", methods=["POST"])
 def add_user_input():
-    if session.get("user_id") is None:
+    if not validateSession(None):
         return redirect(url_for("login"))
     
     data = {"user": request.form["user"], "group_users": request.form.getlist("group_users")}
@@ -119,24 +126,23 @@ def add_user_input():
     if res.ok:
         return render_template("groups/add_user_to_group.html", success=json["success"], new_user=json["new_user"])
     else:
-        return render_template("groups/add_user_error.html", add_user_error=json["error"])
+        error = json["error"]
+        return render_template("groups/add_user_error.html", add_user_error=error)
 
 
 @app.route("/group", methods=["POST"])
 def create_group():
-    if session.get("user_id") is None:
+    if not validateSession(None):
         return redirect(url_for("login"))
     
     data = {"group_name": request.form["group_name"], "group_users": request.form.getlist("group_users")}
     res = requests.post(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/group", data=data)
 
     if res.ok:
-        print("SUCCEESSSSSSS")
         json = res.json()
         return render_template("groups/group_entry.html", swap=json["swap"], group=json["group"]), 200
     else:
         error = res.json()["submit_error"]
-        print("ERROOOOOOR", error)
         return render_template("groups/new_group_form.html", submit_error=error, user=session.get("user_id")), 422
     
 # AUTH
@@ -151,7 +157,7 @@ def register():
             return render_template("auth/register.html")
         
         flash("User successfully registered!")
-        return render_template("base.html")
+        return redirect(url_for("login"))
     else:
         return render_template("auth/register.html")
 
@@ -177,5 +183,23 @@ def login():
 
 @app.route('/logout')
 def logout():
-    session.clear()
+    res = requests.post(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/logout")
+    
+    if not res.ok:
+        error = res.json()["error"]
+        flash(error)
+    else:
+        session.clear()
+
     return redirect(url_for('index'))
+
+# Check sessions
+@app.route('/validate_session', methods=["POST"])
+def validateSession(userId):
+    data = {"userId": userId}
+    res = requests.get(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/validate_session", data=data)
+
+    if res.ok:
+        return res.json()["userId"]
+    
+    return None
