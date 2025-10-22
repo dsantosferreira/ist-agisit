@@ -4,6 +4,7 @@ from flask import Flask, jsonify, request
 from sqlalchemy import create_engine, MetaData, select
 from sqlalchemy.exc import IntegrityError
 import secrets
+from prometheus_flask_exporter import PrometheusMetrics
 
 from models import db, User
 
@@ -20,6 +21,7 @@ MESSAGE_PORT = os.getenv("MESSAGE_PORT")
 
 # API Init
 app = Flask(__name__)
+metrics = PrometheusMetrics(app)
 engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
 metadata = MetaData()
 metadata.reflect(bind=engine)

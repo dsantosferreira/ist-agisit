@@ -117,3 +117,28 @@ services:
       - "5003:5000"
     networks:
       - agisit_net
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus-service
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - agisit_net
+    restart: unless-stopped
+  
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+      - GF_PATHS_PROVISIONING=/usr/share/grafana/conf/provisioning
+    volumes:
+      - ./monitoring/grafana/provisioning:/usr/share/grafana/conf/provisioning
+    networks:
+      - agisit_net
+    restart: unless-stopped

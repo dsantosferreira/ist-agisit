@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from flask import Flask, render_template, request, make_response, jsonify
 from sqlalchemy import create_engine, MetaData, select, insert, or_, update
 from datetime import datetime
+from prometheus_flask_exporter import PrometheusMetrics
 
 load_dotenv()
 
@@ -17,6 +18,7 @@ GROUP_ADDR = os.getenv("GROUP_ADDR")
 GROUP_PORT = os.getenv("GROUP_PORT")
 
 app = Flask(__name__)
+metrics = PrometheusMetrics(app)
 engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
 metadata = MetaData()
 metadata.reflect(bind=engine)

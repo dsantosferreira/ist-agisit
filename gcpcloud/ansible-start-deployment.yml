@@ -11,6 +11,18 @@
         - group
         - message
       ignore_errors: yes
+    
+    - name: Create ConfigMap for prometheus config
+      shell: kubectl create configmap prom-config --from-file=prometheus.yml=/root/prometheus.yml
+      ignore_errors: yes
+    
+    - name: Create ConfigMap for prometheus config
+      shell: kubectl create configmap provisioning-datasources --from-file=prometheus.yml=/root/provisioning/datasources/prometheus.yml
+      ignore_errors: yes
+
+    - name: Create ConfigMap for grafana datasources
+      shell: kubectl create configmap provisioning-dashboards --from-file=/root/provisioning/dashboards
+      ignore_errors: yes
 
     - name: Create single secret with all database usernames
       command: |
@@ -21,6 +33,11 @@
           --from-literal=auth_password={{ AUTH_POSTGRES_PASSWORD }} \
           --from-literal=group_password={{ GROUP_POSTGRES_PASSWORD }} \
           --from-literal=message_password={{ MESSAGE_POSTGRES_PASSWORD }}
+      ignore_errors: yes
+    
+    - name: Create secret with grafana admin password
+      command: |
+        kubectl create secret generic grafana-credentials --from-literal=admin_password={{ GRAFANA_PASSWORD }}
       ignore_errors: yes
 
     - name: Copy kubernetes deployment file
