@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
       - name: web
-        image: dsantosferreira/web:latest
+        image: sofiadu/web:latest
         ports:
         - containerPort: 5000
 
@@ -207,7 +207,7 @@ spec:
     spec:
       containers:
       - name: auth-microservice
-        image: dsantosferreira/auth:latest
+        image: sofiadu/auth:latest
         ports:
         - containerPort: 5000
 
@@ -229,7 +229,7 @@ spec:
     spec:
       containers:
       - name: group-microservice
-        image: dsantosferreira/group:latest
+        image: sofiadu/group:latest
         ports:
         - containerPort: 5000
 
@@ -251,7 +251,7 @@ spec:
     spec:
       containers:
       - name: message-microservice
-        image: dsantosferreira/message:latest
+        image: sofiadu/message:latest
         ports:
         - containerPort: 5000
 
