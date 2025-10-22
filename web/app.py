@@ -3,6 +3,7 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, make_response, Response, session, g, redirect, url_for, flash
 from sqlalchemy import create_engine, MetaData
+from prometheus_client import Gauge, generate_latest, CONTENT_TYPE_LATEST
 
 import secrets
 
@@ -18,6 +19,8 @@ MESSAGE_PORT = os.getenv("MESSAGE_PORT")
 app = Flask(__name__)
 # TODO: setup .env file when deploying
 app.config['SECRET_KEY'] = secrets.token_hex(24)
+
+logged_in_users_gauge = Gauge("app_logged_in_users_total", "Number of users currently logged in")
 
 @app.route("/")
 def index():
@@ -151,6 +154,8 @@ def login():
             session['user_id'] = user["id"]
             session['user_username'] = user["username"]
 
+            logged_in_users_gauge.inc()
+
             return redirect(url_for("index"))
         else:
             error = res.json()["error"]
@@ -161,5 +166,10 @@ def login():
 
 @app.route('/logout')
 def logout():
+    logged_in_users_gauge.dec()
     session.clear()
     return redirect(url_for('index'))
+
+@app.route("/metrics")
+def metrics():
+    return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
