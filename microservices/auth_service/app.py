@@ -70,7 +70,6 @@ def createSession(userId):
     sessionId = str(uuid.uuid4())
     createdAt = datetime.datetime.now()
 
-    # Store in database
     session = DBSessions(
         id = sessionId,
         user_id = userId,
@@ -98,18 +97,6 @@ def getUserSession(userId):
     db.session.commit()
     return session.id
 
-"""
-def deleteSession(id):    
-    session = DBSession.query.get(id)
-
-    if session:
-        db.session.delete(session)
-        db.session.commit()
-        return '', 401
-    
-    error = f"Session doesn't exist!"
-    return jsonify({"error": error})
-"""
 
 @app.route("/api/validate_session")
 def validateSession():

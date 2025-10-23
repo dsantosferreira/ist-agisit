@@ -5,6 +5,16 @@
   <div id="auth_main">
     <h1 id="auth-title">Register</h1>
 
+    <section class="content">
+      <header>
+        {% block header %}{% endblock %}
+      </header>
+      {% for message in get_flashed_messages() %}
+        <div id="auth_flash">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </section>
+    
     <form method="post" id="auth_form">
       <label for="username">Username</label>
       <input name="username" id="auth-input" required>

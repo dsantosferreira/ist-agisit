@@ -33,7 +33,7 @@ messages_table = metadata.tables["message"]
 
 @app.route("/")
 def index():
-    userId = validateSession(None)
+    userId = validateSession()
 
     if userId:
         session['user_id'] = userId
@@ -44,7 +44,7 @@ def index():
 
 @app.route("/messages/<int:group_id>")
 def get_messages(group_id):
-    user_id = validateSession(None)
+    user_id = validateSession()
 
     if not user_id:
         return redirect(url_for("login"))
@@ -56,7 +56,7 @@ def get_messages(group_id):
 
 @app.route("/messages/recent/<int:group_id>")
 def get_new_messages(group_id):
-    user_id = validateSession(None)
+    user_id = validateSession()
 
     if not user_id:
         return redirect(url_for("login"))
@@ -75,7 +75,7 @@ def new_message():
 
 @app.route("/groups")
 def search_groups():
-    user_id = validateSession(None)
+    user_id = validateSession()
 
     if not user_id:
         return redirect(url_for("login"))
@@ -88,14 +88,14 @@ def search_groups():
 
 @app.route("/new_chat_modal")
 def get_new_chat_modal():
-    if not validateSession(None):
+    if not validateSession():
         return redirect(url_for("login"))
     
     return render_template("groups/new_chat_modal.html", user=session.get("user_id"))
 
 @app.route("/chat", methods=["POST"])
 def create_new_chat():
-    if not validateSession(None):
+    if not validateSession():
         return redirect(url_for("login"))
 
     data = {"me": session.get("user_id"), "my_username": session.get("user_username"), "user": request.form["user"]}
@@ -109,14 +109,14 @@ def create_new_chat():
 
 @app.route("/new_group_modal")
 def get_new_group_modal():
-    if not validateSession(None):
+    if not validateSession():
         return redirect(url_for("login"))
     
     return render_template("groups/new_group_modal.html", user=session.get("user_id"))
 
 @app.route("/user/modal", methods=["POST"])
 def add_user_input():
-    if not validateSession(None):
+    if not validateSession():
         return redirect(url_for("login"))
     
     data = {"user": request.form["user"], "group_users": request.form.getlist("group_users")}
@@ -132,7 +132,7 @@ def add_user_input():
 
 @app.route("/group", methods=["POST"])
 def create_group():
-    if not validateSession(None):
+    if not validateSession():
         return redirect(url_for("login"))
     
     data = {"group_name": request.form["group_name"], "group_users": request.form.getlist("group_users")}
@@ -195,9 +195,11 @@ def logout():
 
 # Check sessions
 @app.route('/validate_session', methods=["POST"])
-def validateSession(userId):
-    data = {"userId": userId}
-    res = requests.get(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/validate_session", data=data)
+def validateSession():
+    if session.get('user_id'):
+        return session.get('user_id')
+    
+    res = requests.get(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/validate_session")
 
     if res.ok:
         return res.json()["userId"]

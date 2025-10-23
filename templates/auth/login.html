@@ -5,6 +5,17 @@
   <div id="auth_main">
     <h1 id="auth-title">Login</h1>
 
+    <section class="content">
+      <header>
+        {% block header %}{% endblock %}
+      </header>
+      {% for message in get_flashed_messages() %}
+        <div id="auth_flash">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </section>
+
+    
     <form method="post" id="auth_form">
       <label for="username">Username</label>
       <input name="username" id="auth-input" required>
@@ -13,6 +24,6 @@
       <input type="submit" id="auth-button" value="Login">
     </form>
     
-    <li><a>Do not have an account? </a><a href="{{ url_for('register') }}" style="color: white;">Log In</a> </p>
+    <li><a>Do not have an account? </a><a href="{{ url_for('register') }}" style="color: white;">Register</a> </p>
   </div>
 </div>

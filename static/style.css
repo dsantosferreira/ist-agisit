@@ -355,7 +355,7 @@ textarea:hover:not(:focus) {
     flex-direction: column;
     align-items: center;
     width: 100%;
-	padding-top:70px;
+	padding-top:30px;
 	padding-bottom: 90px;
 }
 
@@ -365,6 +365,16 @@ textarea:hover:not(:focus) {
 	text-align: center;
 	margin-bottom: 25px;
 	color: white;
+	padding-bottom: 40px;
+}
+
+#auth_flash {
+    color: gray;
+	position: absolute;
+	text-align: center;
+	width: 26%;
+	
+    top: 225px; 
 }
 /*
 	End of auth elements
