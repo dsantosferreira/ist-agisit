@@ -272,7 +272,7 @@ textarea:hover:not(:focus) {
 	border:solid 1px #999;
 	border-radius:8px;
 	box-shadow: 0px 0px 20px 0px rgba(0,0,0,0.3);
-	background-color:white;
+	background-color:#161732;
 	padding:20px;
 
 	/* Animate when opening */
@@ -302,7 +302,7 @@ textarea:hover:not(:focus) {
 #logout {
 	position: absolute;
 	bottom: 25px;
-	left: 45px;
+	left: 25px;
 	width: 100%;
 }
 
@@ -355,7 +355,7 @@ textarea:hover:not(:focus) {
     flex-direction: column;
     align-items: center;
     width: 100%;
-	padding-top:30px;
+	padding-top:35px;
 	padding-bottom: 90px;
 }
 
@@ -365,20 +365,42 @@ textarea:hover:not(:focus) {
 	text-align: center;
 	margin-bottom: 25px;
 	color: white;
-	padding-bottom: 40px;
+	padding-bottom: 25px;
 }
 
 #auth_flash {
     color: gray;
-	position: absolute;
-	text-align: center;
-	width: 26%;
-	
-    top: 225px; 
+    position: relative; 
+    text-align: center;
+    width: 100%;
+    top: auto;
+	visibility: visible;
+	height: 20px;
 }
+
+#auth_flash:empty {
+    visibility: hidden;
+}
+
 /*
 	End of auth elements
 */
+
+#white-label {
+	color: white;
+}
+
+#bottom_padded{
+	padding-bottom: 25px;
+}
+
+#modal-button{
+    border-radius: 4px;
+    background: lightgray;
+    box-sizing: border-box;
+	width: 70px;
+	height: 25px;
+}
 
 @keyframes fadeIn {
 	0% {opacity: 0;}

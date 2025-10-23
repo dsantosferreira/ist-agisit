@@ -2,9 +2,12 @@
 <div id="modal" _="on closeModal add .closing then wait for animationend then remove me">
 	<div class="modal-underlay" _="on click trigger closeModal"></div>
 	<div class="modal-content">
-		<h1>Start a new chat</h1>
-		Write the name of a user to start a new chat!
-		{% include "groups/new_chat_form.html" %}
-		<button class="btn danger" _="on click trigger closeModal">Close</button>
+		<h1 id="white-label">Start a new chat</h1>
+		<div id="bottom_padded"></div>
+		<p id="white-label">Write the name of a user to start a new chat!</p>
+		<div id="bottom_padded">
+			{% include "groups/new_chat_form.html" %}
+		</div>
+		<button class="btn danger" _="on click trigger closeModal" id="modal-button">Close</button>
 	</div>
 </div>

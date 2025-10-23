@@ -11,9 +11,9 @@
     <input type="hidden" name="group_users" value="{{ user }}">
     <div id="new_group_error">
         {% if submit_error %}
-            <p class="error" id="new_group_error"> {{ submit_error }} </p>
+            <p class="error"> {{ submit_error }} </p>
         {% endif %}
     </div>
 </form>
 
-<button type="submit" form="new_group_form">Confirm</button>
+<button type="submit" form="new_group_form" id="modal-button"> Confirm</button>

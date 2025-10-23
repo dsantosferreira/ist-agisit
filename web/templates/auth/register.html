@@ -9,9 +9,11 @@
       <header>
         {% block header %}{% endblock %}
       </header>
-      {% for message in get_flashed_messages() %}
-        <div id="auth_flash">{{ message }}</div>
-      {% endfor %}
+      <div id="auth_flash">
+        {% for message in get_flashed_messages() %}
+          {{ message }}
+        {% endfor %}
+      </div>
       {% block content %}{% endblock %}
     </section>
     
@@ -22,6 +24,9 @@
       <input type="password" name="password" id="auth-input" required>
       <input type="submit" id="auth-button" value="Register">
     </form>
-    <li><a>Already have an account? </a><a href="{{ url_for('login') }}" style="color: white;">Log In</a> </p>
+    <span>
+      Already have an account? 
+      <a href="{{ url_for('login') }}" style="color: white;">Log In</a>
+    </span>
   </div>
 </div>

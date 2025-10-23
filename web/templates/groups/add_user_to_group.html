@@ -11,7 +11,7 @@
 {% endif %}
 
 {% if new_user %}
-    <p> {{ new_user['username'] }} </p>
+    <p id="white-label"> {{ new_user['username'] }} </p>
     <input type="hidden" name="group_users" value="{{ new_user['id'] }}">
 {% endif %}
 
