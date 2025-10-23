@@ -176,15 +176,8 @@ def login():
 
 @app.route('/logout')
 def logout():
-    res = requests.post(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/logout")
-    
-    if not res.ok:
-        error = res.json()["error"]
-        flash(error)
-    else:
-        logged_in_users_gauge.dec()
-        session.clear()
-
+    logged_in_users_gauge.dec()
+    session.clear()
     return redirect(url_for('index'))
 
 # Check sessions

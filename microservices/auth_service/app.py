@@ -113,7 +113,7 @@ def get_user():
         return jsonify({"user": None})
 
 
-# Register/Login/Logout
+# Register, Login
 @app.route('/api/register', methods=['POST'])
 def register():
     username = request.form['username']
