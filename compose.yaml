@@ -11,6 +11,8 @@ services:
       args:
         COPY_FOLDER: "web"
     container_name: web-service
+    environment:
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
     ports:
       - 5000:5000
     networks:
@@ -83,6 +85,8 @@ services:
     depends_on:
       auth_db:
         condition: service_healthy
+    environment:
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
     ports:
       - "5001:5000"
     networks:
@@ -98,6 +102,8 @@ services:
     depends_on:
       group_db:
         condition: service_healthy
+    environment:
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
     ports:
       - "5002:5000"
     networks:
@@ -113,6 +119,8 @@ services:
     depends_on:
       message_db:
         condition: service_healthy
+    environment:
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
     ports:
       - "5003:5000"
     networks:

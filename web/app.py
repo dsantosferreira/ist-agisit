@@ -3,7 +3,8 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, make_response, Response, session, g, redirect, url_for, flash
 from sqlalchemy import create_engine, MetaData
-from prometheus_client import Gauge, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import Gauge, CollectorRegistry, multiprocess, generate_latest, CONTENT_TYPE_LATEST, REGISTRY
+from prometheus_flask_exporter import PrometheusMetrics
 
 import secrets
 
@@ -19,6 +20,12 @@ MESSAGE_PORT = os.getenv("MESSAGE_PORT")
 app = Flask(__name__)
 # TODO: setup .env file when deploying
 app.config['SECRET_KEY'] = secrets.token_hex(24)
+
+registry = CollectorRegistry()
+multiprocess.MultiProcessCollector(registry)
+
+for collector in REGISTRY._collector_to_names:
+    registry.register(collector)
 
 logged_in_users_gauge = Gauge("app_logged_in_users_total", "Number of users currently logged in")
 
@@ -172,4 +179,5 @@ def logout():
 
 @app.route("/metrics")
 def metrics():
-    return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
+    data = generate_latest(registry)
+    return Response(data, mimetype=CONTENT_TYPE_LATEST)

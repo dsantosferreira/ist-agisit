@@ -19,6 +19,9 @@ spec:
         image: $DOCKER_USERNAME/web:latest
         ports:
         - containerPort: 5000
+        env:
+        - name: PROMETHEUS_MULTIPROC_DIR
+          value: "/tmp/prometheus"
 
 ---
 
@@ -210,6 +213,9 @@ spec:
         image: $DOCKER_USERNAME/auth:latest
         ports:
         - containerPort: 5000
+        env:
+        - name: PROMETHEUS_MULTIPROC_DIR
+          value: "/tmp/prometheus"
 
 ---
 
@@ -232,6 +238,9 @@ spec:
         image: $DOCKER_USERNAME/group:latest
         ports:
         - containerPort: 5000
+        env:
+        - name: PROMETHEUS_MULTIPROC_DIR
+          value: "/tmp/prometheus"
 
 ---
 
@@ -254,6 +263,9 @@ spec:
         image: $DOCKER_USERNAME/message:latest
         ports:
         - containerPort: 5000
+        env:
+        - name: PROMETHEUS_MULTIPROC_DIR
+          value: "/tmp/prometheus"
 
 ---
 
@@ -404,7 +416,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: web-service
+  name: web-external
 spec:
   type: NodePort
   selector:

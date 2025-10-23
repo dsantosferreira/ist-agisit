@@ -7,5 +7,6 @@ providers:
     type: file
     disableDeletion: false
     updateIntervalSeconds: 5
+    allowUiUpdates: true
     options:
       path: /usr/share/grafana/conf/provisioning/dashboards/

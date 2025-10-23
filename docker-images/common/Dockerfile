@@ -5,6 +5,8 @@ ARG COPY_FOLDER='web'
 
 WORKDIR /usr/src/app
 
+RUN mkdir -p /tmp/prometheus
+
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
