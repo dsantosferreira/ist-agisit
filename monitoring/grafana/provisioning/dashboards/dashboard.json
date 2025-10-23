@@ -24,7 +24,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
@@ -88,7 +88,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
@@ -156,7 +156,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
@@ -229,7 +229,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
@@ -302,7 +302,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
@@ -405,7 +405,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
@@ -501,7 +501,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
@@ -595,7 +595,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ff1t6irzlqlfkb"
+        "uid": "grafana"
       },
       "fieldConfig": {
         "defaults": {
