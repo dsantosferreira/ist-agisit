@@ -1,10 +1,3 @@
--- Run the following line only once
-
-\c auth_db;
-
-DROP TABLE users CASCADE;
-DROP TABLE sessions_table CASCADE;
-
 -- Users table
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,

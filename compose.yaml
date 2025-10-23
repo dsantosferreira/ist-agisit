@@ -4,76 +4,149 @@ networks:
     driver: bridge
 
 services:
-  mgmt:
-    build: .
-    container_name: mgmt
-    volumes:
-    - type: bind
-      source: .
-      target: /root/agisit25_g7
-    - type: bind
-      source: ssh-keys
-      target: /root/.ssh
-    networks:
-      - agisit_net
-
   web1:
-    build: .
-    container_name: web1
-    networks:
-      - agisit_net
-
-  balancer1:
-    build: .
-    container_name: balancer1
-    ports:
-      - 8080:80
-    networks:
-      - agisit_net
-
-  postgres:
-    image: postgres:15
-    container_name: postgres
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
+      args:
+        COPY_FOLDER: "web"
+    container_name: web-service
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: agisit
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
     ports:
-      - "5432:5432"
+      - 5000:5000
     networks:
       - agisit_net
+
+  auth_db:
+    image: postgres:15
+    container_name: auth-db-service
+    environment:
+      POSTGRES_USER: ${AUTH_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${AUTH_POSTGRES_PASSWORD}
+      POSTGRES_DB: auth_db
+    volumes:
+      - ./microservices/auth_service/schema.sql:/docker-entrypoint-initdb.d/01-init.sql
+    ports:
+      - "5433:5432"
+    networks:
+      - agisit_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_POSTGRES_USERNAME} -d auth_db"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
+  
+  group_db:
+    image: postgres:15
+    container_name: group-db-service
+    environment:
+      POSTGRES_USER: ${GROUP_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${GROUP_POSTGRES_PASSWORD}
+      POSTGRES_DB: group_db
+    volumes:
+      - ./microservices/group_service/schema.sql:/docker-entrypoint-initdb.d/01-init.sql
+    ports:
+      - "5434:5432"
+    networks:
+      - agisit_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${GROUP_POSTGRES_USERNAME} -d group_db"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
+  
+  message_db:
+    image: postgres:15
+    container_name: message-db-service
+    environment:
+      POSTGRES_USER: ${MESSAGE_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${MESSAGE_POSTGRES_PASSWORD}
+      POSTGRES_DB: message_db
+    volumes:
+      - ./microservices/message_service/schema.sql:/docker-entrypoint-initdb.d/01-init.sql
+    ports:
+      - "5435:5432"
+    networks:
+      - agisit_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MESSAGE_POSTGRES_USERNAME} -d message_db"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
 
   auth:
-    build: .
-    container_name: auth
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
+      args:
+        COPY_FOLDER: "microservices/auth_service"
+    container_name: auth-service
     depends_on:
-      - postgres
+      auth_db:
+        condition: service_healthy
     environment:
-      DB_HOST: postgres
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
+    ports:
+      - "5001:5000"
     networks:
       - agisit_net
 
   group:
-    build: .
-    container_name: group
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
+      args:
+        COPY_FOLDER: "microservices/group_service"
+    container_name: group-service
     depends_on:
-      - postgres
+      group_db:
+        condition: service_healthy
     environment:
-      DB_HOST: postgres
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
+    ports:
+      - "5002:5000"
     networks:
       - agisit_net
 
   message:
-    build: .
-    container_name: message
+    build:
+      dockerfile: ./docker-images/common/Dockerfile
+      context: .
+      args:
+        COPY_FOLDER: "microservices/message_service"
+    container_name: message-service
     depends_on:
-      - postgres
+      message_db:
+        condition: service_healthy
     environment:
-      DB_HOST: postgres
+      - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
+    ports:
+      - "5003:5000"
     networks:
       - agisit_net
 
-volumes:
-  postgres-data:
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus-service
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - agisit_net
+    restart: unless-stopped
+  
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+      - GF_PATHS_PROVISIONING=/usr/share/grafana/conf/provisioning
+    volumes:
+      - ./monitoring/grafana/provisioning:/usr/share/grafana/conf/provisioning
+    networks:
+      - agisit_net
+    restart: unless-stopped

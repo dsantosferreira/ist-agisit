@@ -1,65 +1,44 @@
 ---
 
 # common
-- hosts: all:!postgres  
+- hosts: all:!db
   remote_user: root
   gather_facts: true
 
   tasks:
-  - name: install git
-    apt:
-      name: git
-      state: present
-      update_cache: yes
-    register: apt_status
-    until: apt_status is success
-    delay: 6
-    retries: 10
+    - name: install Python and pip
+      apt:
+        pkg: 
+        - python3
+        - python3-pip
+        - python3-venv
+        - python3-dev     
+        - libpq-dev        
+        - build-essential
+        - libffi-dev     
+        - libssl-dev
+        state: present
+        update_cache: yes
+      register: apt_status
+      until: apt_status is success
+      delay: 6
+      retries: 10
+    
+    - name: remove old venv if broken
+      file:
+        path: /root/venv
+        state: absent
 
-# web
-- hosts: web
-  remote_user: root
-  gather_facts: true
+    - name: create venv
+      command: python3 -m venv /root/venv
+      args:
+        creates: /root/venv
 
-  tasks:
-  - name: install nginx
-    apt:
-      name: nginx
-      state: present
-    register: apt_status
-    until: apt_status is success
-    delay: 6
-    retries: 10
-
-  - name: write our nginx.conf
-    template:
-      src: /root/agisit25_g7/web/nginx.conf.j2
-      dest: /etc/nginx/nginx.conf
-    notify: restart nginx
-
-  - name: write our /etc/nginx/sites-available/default
-    template:
-      src: /root/agisit25_g7/web/default-site.j2
-      dest: /etc/nginx/sites-available/default
-    notify: restart nginx
-
-  - name: deploy website content
-    template:
-      src: /root/agisit25_g7/web/index.html.j2  # TODO  Adjusted path
-      dest: /usr/share/nginx/html/index.html
-
-  - name: Ensure nginx is started and enabled on boot
-    service:
-      name: nginx
-      state: started
-      enabled: yes
-
-  handlers:
-
-  - name: restart nginx
-    service:
-      name: nginx
-      state: restarted
+    - name: upgrade pip in venv
+      pip:
+        name: pip
+        virtualenv: /root/venv
+        state: latest
 
 # balancer
 - hosts: balancer
@@ -104,55 +83,53 @@
       name: haproxy
       state: restarted
 
+- hosts: db
+  remote_user: root
+  gather_facts: true
+
+  tasks:
+    - name: make sure postgresql service has started
+      service:
+        name: postgresql
+        state: started
+        enabled: yes
+    
+    - name: copy schema.sql
+      copy:
+        src: /root/agisit25_g7/microservices/{{ inventory_hostname | replace('_db', '') }}_service/schema.sql
+        dest: /root/agisit25_g7/
+
+    - name: ensure postgres is ready
+      ansible.builtin.wait_for:
+        host: "{{ inventory_hostname }}"
+        port: 5432
+        delay: 5
+        timeout: 60
+      delegate_to: localhost
+
+    - name: create database if not exists
+      community.postgresql.postgresql_db:
+        name: "{{ inventory_hostname }}"
+        login_user: admin
+        login_password: password
+        login_host: "{{ inventory_hostname }}"
+        port: 5432
+        state: present
+    
+    - name: create database schema
+      community.postgresql.postgresql_query:
+        login_user: admin
+        login_password: password
+        login_host: "{{ inventory_hostname }}"
+        login_db: "{{ inventory_hostname }}"
+        query: "{{ lookup('file', '/root/agisit25_g7/microservices/' ~ (inventory_hostname | replace('_db', '')) ~ '_service/schema.sql') }}"
+
 # backend
 - hosts: backend
   remote_user: root
   gather_facts: true
 
   tasks:
-    - name: install Python and pip
-      apt:
-        pkg: 
-        - python3        
-        - python3-pip
-        - python3-venv
-        - python3-dev     
-        - libpq-dev        
-        - build-essential
-        - libffi-dev     
-        - libssl-dev
-        state: present
-        update_cache: yes
-      register: apt_status
-      until: apt_status is success
-      delay: 6
-      retries: 10
-
-    - name: remove old venv if broken
-      file:
-        path: /root/venv
-        state: absent
-
-    - name: create venv
-      command: python3 -m venv /root/venv
-      args:
-        creates: /root/venv
-
-    - name: upgrade pip in venv
-      pip:
-        name: pip
-        executable: /root/venv/bin/pip
-        state: latest
-
-    - name: install Flask in venv
-      pip:
-        name: Flask
-        executable: /root/venv/bin/pip
-      register: pip_status        
-      until: pip_status is success 
-      delay: 6                   
-      retries: 10
-
     - name: Ensure psycopg2 is available for Ansible
       apt:
         name: python3-psycopg2
@@ -167,7 +144,7 @@
     - name: install dependencies from requirements.txt
       pip:
         requirements: /root/requirements.txt
-        executable: /root/venv/bin/pip
+        virtualenv: /root/venv
       register: pip_status
       until: pip_status is success
       delay: 6
@@ -180,53 +157,93 @@
     - debug:
         var: pip_list.stdout_lines
 
-    - name: ensure microservices directory exists
-      file:
-        path: /opt/microservices
-        state: directory
-        mode: '0755'
-
     - name: copy Flask app
       copy:
-        src: /root/agisit25_g7/microservices/{{ inventory_hostname }}_service
-        dest: /opt/microservices/{{ inventory_hostname }}_service/
-        recurse: yes
+        src: /root/agisit25_g7/microservices/{{ inventory_hostname }}_service/app.py
+        dest: /root/agisit25_g7/
 
-    # - name: deploy app.py template for Flask apps
-    #   template:
-    #     src: /root/agisit25_g7/microservices/{{ inventory_hostname }}_service/app.py
-    #     dest: /opt/microservices/{{ inventory_hostname }}_service/app.py
-          
-    # DEBUGGING TASKS
-    - name: check app.py exists
-      stat:
-        path: /opt/microservices/{{ inventory_hostname }}_service/app.py
-      register: app_stat
+    - name: start special Flask service only on auth_service
+      copy:
+        src: /root/agisit25_g7/microservices/auth_service/models.py
+        dest: /root/agisit25_g7/
+      when: inventory_hostname == "auth"
+    
+    - name: start Flask service under supervisor
+      shell: supervisorctl start flask_{{ inventory_hostname }}
 
-    - debug:
-        var: app_stat
+# web
+- hosts: web
+  remote_user: root
+  gather_facts: true
 
-    - name: list files in auth_service
-      command: ls -l /opt/microservices/auth_service
-      register: ls_auth
-    - debug:
-        var: ls_auth.stdout_lines
+  tasks:
+  - name: install nginx
+    apt:
+      name: nginx
+      state: present
+    register: apt_status
+    until: apt_status is success
+    delay: 6
+    retries: 10
 
-    - name: create database if not exists
-      community.postgresql.postgresql_db:
-        name: "{{ inventory_hostname }}_db"
-        login_user: admin
-        login_password: password
-        login_host: postgres
-        port: 5432
-        state: present
+  - name: write our nginx.conf
+    template:
+      src: /root/agisit25_g7/web/nginx.conf.j2
+      dest: /etc/nginx/nginx.conf
+    notify: restart nginx
 
-    - name: start Flask apps in loop
-      command: /root/venv/bin/python /opt/microservices/{{ inventory_hostname }}_service/app.py
-      async: 0
-      poll: 0
-      environment:
-        PSQL_USER: admin
-        PSQL_PASSWORD: password
-        DB_ADDR: postgres
-        DB_NAME: "{{ inventory_hostname }}_db"
+  - name: write our /etc/nginx/sites-available/default
+    template:
+      src: /root/agisit25_g7/web/default-site.j2
+      dest: /etc/nginx/sites-available/default
+    notify: restart nginx
+
+  - name: deploy website content
+    template:
+      src: /root/agisit25_g7/web/index.html.j2  # TODO  Adjusted path
+      dest: /usr/share/nginx/html/index.html
+
+  - name: Ensure nginx is started and enabled on boot
+    service:
+      name: nginx
+      state: started
+      enabled: yes
+  
+  - name: copy requirements.txt to remote
+    copy:
+      src: /root/agisit25_g7/requirements.txt
+      dest: /root/requirements.txt
+  
+  - name: install dependencies from requirements.txt
+    pip:
+      requirements: /root/requirements.txt
+      virtualenv: /root/venv
+    register: pip_status
+    until: pip_status is success
+    delay: 6
+    retries: 10
+  
+  - name: copy app.py to webserver
+    copy:
+      src: /root/agisit25_g7/web/app.py
+      dest: /root/agisit25_g7/
+  
+  - name: copy necessary templates to webserver
+    copy:
+      src: /root/agisit25_g7/web/templates
+      dest: /root/agisit25_g7/
+  
+  - name: copy static files to webserver
+    copy:
+      src: /root/agisit25_g7/web/static
+      dest: /root/agisit25_g7/
+  
+  - name: start Flask service under supervisor
+    shell: supervisorctl start flask_web
+
+  handlers:
+
+  - name: restart nginx
+    service:
+      name: nginx
+      state: restarted

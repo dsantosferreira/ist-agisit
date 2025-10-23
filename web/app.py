@@ -3,15 +3,13 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, make_response, Response, session, g, redirect, url_for, flash
 from sqlalchemy import create_engine, MetaData
+from prometheus_client import Gauge, CollectorRegistry, multiprocess, generate_latest, CONTENT_TYPE_LATEST, REGISTRY
+from prometheus_flask_exporter import PrometheusMetrics
 
 import secrets
 
 load_dotenv()
 
-PSQL_USER = os.getenv("PSQL_USER")
-PSQL_PASSWORD = os.getenv('PSQL_PASSWORD')
-DB_ADDR = os.getenv("DB_ADDR")
-DB_NAME = os.getenv("DB_NAME")
 AUTH_ADDR = os.getenv("AUTH_ADDR")
 AUTH_PORT = os.getenv("AUTH_PORT")
 GROUP_ADDR = os.getenv("GROUP_ADDR")
@@ -22,14 +20,14 @@ MESSAGE_PORT = os.getenv("MESSAGE_PORT")
 app = Flask(__name__)
 # TODO: setup .env file when deploying
 app.config['SECRET_KEY'] = secrets.token_hex(24)
-engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
-metadata = MetaData()
-metadata.reflect(bind=engine)
 
-groups_table = metadata.tables["groups"]
-users_table = metadata.tables["users"]
-user_group_table = metadata.tables["user_group"]
-messages_table = metadata.tables["message"]
+registry = CollectorRegistry()
+multiprocess.MultiProcessCollector(registry)
+
+for collector in REGISTRY._collector_to_names:
+    registry.register(collector)
+
+logged_in_users_gauge = Gauge("app_logged_in_users_total", "Number of users currently logged in")
 
 @app.route("/")
 def index():
@@ -173,6 +171,8 @@ def login():
             session['user_id'] = user["id"]
             session['user_username'] = user["username"]
 
+            logged_in_users_gauge.inc()
+
             return redirect(url_for("index"))
         else:
             error = res.json()["error"]
@@ -189,6 +189,7 @@ def logout():
         error = res.json()["error"]
         flash(error)
     else:
+        logged_in_users_gauge.dec()
         session.clear()
 
     return redirect(url_for('index'))
@@ -199,9 +200,9 @@ def validateSession():
     if session.get('user_id'):
         return session.get('user_id')
     
-    res = requests.get(f"http://{AUTH_ADDR}:{AUTH_PORT}/api/validate_session")
-
-    if res.ok:
-        return res.json()["userId"]
-    
     return None
+
+@app.route("/metrics")
+def metrics():
+    data = generate_latest(registry)
+    return Response(data, mimetype=CONTENT_TYPE_LATEST)

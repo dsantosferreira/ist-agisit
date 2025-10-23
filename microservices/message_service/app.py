@@ -1,9 +1,11 @@
 import os
 import requests
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, make_response, jsonify
+from flask import Flask, render_template, request, make_response, jsonify, Response
 from sqlalchemy import create_engine, MetaData, select, insert, or_, update
 from datetime import datetime
+from prometheus_flask_exporter import PrometheusMetrics
+from prometheus_client import Gauge, CollectorRegistry, multiprocess, generate_latest, CONTENT_TYPE_LATEST, REGISTRY
 
 load_dotenv()
 
@@ -17,7 +19,20 @@ GROUP_ADDR = os.getenv("GROUP_ADDR")
 GROUP_PORT = os.getenv("GROUP_PORT")
 
 app = Flask(__name__)
-# TODO: setup .env file when deploying
+metrics = PrometheusMetrics.for_app_factory()
+metrics.init_app(app)
+
+@app.route("/metrics")
+def metrics_endpoint():
+    registry = CollectorRegistry()
+    multiprocess.MultiProcessCollector(registry)
+    data = generate_latest(registry)
+    return Response(data, mimetype=CONTENT_TYPE_LATEST)
+
+@app.route("/process-metrics")
+def process_metrics():
+    data = generate_latest(REGISTRY)
+    return Response(data, mimetype=CONTENT_TYPE_LATEST)
 engine = create_engine("postgresql+psycopg2://" + PSQL_USER + ":" + PSQL_PASSWORD + "@" + DB_ADDR + "/" + DB_NAME)
 metadata = MetaData()
 metadata.reflect(bind=engine)
