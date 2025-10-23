@@ -39,6 +39,9 @@ run-gcp:
 stop-gcp:
   docker stop mgmt
 
+teardown-gcp:
+  docker exec -it mgmt bash -c 'cd agisit-g7/gcpcloud && ./teardown.sh'
+
 mgmt:
   docker exec -it mgmt bash
 
@@ -73,3 +76,5 @@ create-docker-images:
   done
 
 deploy: create-docker-images && run-gcp
+
+destroy: teardown-gcp && stop-gcp
