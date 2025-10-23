@@ -6,16 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     salt VARCHAR(32) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS sessions_table (
-    id VARCHAR(128) PRIMARY KEY,
-    user_id INTEGER NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    expired BOOLEAN NOT NULL DEFAULT FALSE,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-);
-
 DELETE FROM users;
-DELETE FROM sessions_table;
 
 -- Seed data
 INSERT INTO users(username, password_hash,salt) VALUES

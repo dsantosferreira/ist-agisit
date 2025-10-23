@@ -31,10 +31,7 @@ logged_in_users_gauge = Gauge("app_logged_in_users_total", "Number of users curr
 
 @app.route("/")
 def index():
-    userId = validateSession()
-
-    if userId:
-        session['user_id'] = userId
+    if validateSession():
         return render_template("message_page.html")
     else:
         return redirect(url_for("login"))
@@ -42,24 +39,21 @@ def index():
 
 @app.route("/messages/<int:group_id>")
 def get_messages(group_id):
-    user_id = validateSession()
-
-    if not user_id:
+    if not validateSession():
         return redirect(url_for("login"))
 
-    data = {"user_id": user_id}
+    data = {"user_id": session.get("user_id")}
     res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/{group_id}", data=data)
     
     return render_template("messages/message_area.html", messages=res.json()["messages"], group_id=res.json()["group_id"], user_id=res.json()["user_id"])
 
 @app.route("/messages/recent/<int:group_id>")
 def get_new_messages(group_id):
-    user_id = validateSession()
-
-    if not user_id:
+    if not validateSession():
         return redirect(url_for("login"))
     
-    res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/recent/{group_id}/{user_id}")
+    userId = session.get("user_id")
+    res = requests.get(f"http://{MESSAGE_ADDR}:{MESSAGE_PORT}/api/messages/recent/{group_id}/{userId}")
     
     return render_template("messages/messages.html", messages=res.json()["messages"], group_id=res.json()["group_id"])
 
@@ -73,13 +67,12 @@ def new_message():
 
 @app.route("/groups")
 def search_groups():
-    user_id = validateSession()
-
-    if not user_id:
+    if not validateSession():
         return redirect(url_for("login"))
     
     params = {"group_search": request.args.get("group_search", ""), "active_group": request.args.get("active_group", "")}
-    res = requests.get(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/groups/{user_id}", params=params)
+    userId = session.get("user_id")
+    res = requests.get(f"http://{GROUP_ADDR}:{GROUP_PORT}/api/groups/{userId}", params=params)
     groups = res.json()["groups"]
 
     return render_template("groups/group_list.html", groups=groups)
