@@ -10,7 +10,7 @@ services:
       context: .
       args:
         COPY_FOLDER: "web"
-    container_name: web1
+    container_name: web-service
     ports:
       - 5000:5000
     networks:
