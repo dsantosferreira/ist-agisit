@@ -16,6 +16,7 @@ source ../.env
 
 ansible-playbook ansible-gcp-configure-nodes.yml
 ansible-playbook ansible-k8s-install.yml
+ansible-playbook ansible-prepare-disks.yml
 ansible-playbook ansible-create-cluster.yml
 ansible-playbook ansible-workers-join.yml
 

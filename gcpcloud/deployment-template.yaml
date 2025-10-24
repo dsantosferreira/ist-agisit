@@ -1,3 +1,90 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: auth-db-pv
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /mnt/auth-db-data/pgdata
+
+---
+
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: group-db-pv
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /mnt/group-db-data/pgdata
+
+---
+
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: message-db-pv
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  hostPath:
+    path: /mnt/message-db-data/pgdata
+
+---
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: auth-db-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  volumeName: auth-db-pv
+
+---
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: group-db-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  volumeName: group-db-pv
+
+---
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: message-db-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  volumeName: message-db-pv
+
+---
+
 # Web servers
 
 apiVersion: apps/v1
@@ -28,10 +115,11 @@ spec:
 # Databases
 
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
-  name: auth-db-deployment
+  name: auth-db
 spec:
+  serviceName: auth-db-service
   replicas: 1
   selector:
     matchLabels:
@@ -41,31 +129,38 @@ spec:
       labels:
         app: auth-db
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker1
       containers:
       - name: auth-db
         image: postgres:15
         env:
-        - name: POSTGRES_DB
-          value: "auth_db"
-        - name: POSTGRES_USER
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: auth_username
-        - name: POSTGRES_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: auth_password
+          - name: POSTGRES_DB
+            value: "auth_db"
+          - name: POSTGRES_USER
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: auth_username
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: auth_password
         ports:
-        - containerPort: 5432
+          - containerPort: 5432
         volumeMounts:
-        - name: auth-init-script
-          mountPath: /docker-entrypoint-initdb.d
+          - name: data
+            mountPath: /var/lib/postgresql/data
+          - name: auth-init-script
+            mountPath: /docker-entrypoint-initdb.d
       volumes:
       - name: auth-init-script
         configMap:
           name: auth-db-init
+      - name: data
+        persistentVolumeClaim:
+          claimName: auth-db-pvc
 
 ---
 
@@ -83,10 +178,11 @@ spec:
 ---
 
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
-  name: group-db-deployment
+  name: group-db
 spec:
+  serviceName: group-db-service
   replicas: 1
   selector:
     matchLabels:
@@ -96,31 +192,38 @@ spec:
       labels:
         app: group-db
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker1
       containers:
       - name: group-db
         image: postgres:15
         env:
-        - name: POSTGRES_DB
-          value: "group_db"
-        - name: POSTGRES_USER
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: group_username
-        - name: POSTGRES_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: group_password
+          - name: POSTGRES_DB
+            value: "group_db"
+          - name: POSTGRES_USER
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: group_username
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: group_password
         ports:
-        - containerPort: 5432
+          - containerPort: 5432
         volumeMounts:
-        - name: group-init-script
-          mountPath: /docker-entrypoint-initdb.d
+          - name: data
+            mountPath: /var/lib/postgresql/data
+          - name: group-init-script
+            mountPath: /docker-entrypoint-initdb.d
       volumes:
       - name: group-init-script
         configMap:
           name: group-db-init
+      - name: data
+        persistentVolumeClaim:
+          claimName: group-db-pvc
 
 ---
 
@@ -138,10 +241,11 @@ spec:
 ---
 
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
-  name: message-db-deployment
+  name: message-db
 spec:
+  serviceName: message-db-service
   replicas: 1
   selector:
     matchLabels:
@@ -151,31 +255,38 @@ spec:
       labels:
         app: message-db
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker1
       containers:
       - name: message-db
         image: postgres:15
         env:
-        - name: POSTGRES_DB
-          value: "message_db"
-        - name: POSTGRES_USER
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: message_username
-        - name: POSTGRES_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: message_password
+          - name: POSTGRES_DB
+            value: "message_db"
+          - name: POSTGRES_USER
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: message_username
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: message_password
         ports:
-        - containerPort: 5432
+          - containerPort: 5432
         volumeMounts:
-        - name: message-init-script
-          mountPath: /docker-entrypoint-initdb.d
+          - name: data
+            mountPath: /var/lib/postgresql/data
+          - name: message-init-script
+            mountPath: /docker-entrypoint-initdb.d
       volumes:
       - name: message-init-script
         configMap:
           name: message-db-init
+      - name: data
+        persistentVolumeClaim:
+          claimName: message-db-pvc
 
 ---
 
