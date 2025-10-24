@@ -181,7 +181,6 @@ def logout():
     return redirect(url_for('index'))
 
 # Check sessions
-@app.route('/validate_session', methods=["POST"])
 def validateSession():
     if session.get('user_id'):
         return session.get('user_id')
