@@ -15,10 +15,14 @@ setup-local-env:
   cp .env_template .env
   source .env
 
-  scripts/create-local-web-env.sh
-  scripts/create-local-auth-env.sh
-  scripts/create-local-group-env.sh
-  scripts/create-local-message-env.sh
+  SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(24))")
+
+  echo "$SECRET_KEY"
+
+  scripts/create-local-web-env.sh "$SECRET_KEY"
+  scripts/create-local-auth-env.sh "$SECRET_KEY"
+  scripts/create-local-group-env.sh "$SECRET_KEY"
+  scripts/create-local-message-env.sh "$SECRET_KEY"
 
 start-local-docker: setup-local-env
   docker compose build
@@ -57,10 +61,12 @@ create-docker-images:
   cp .env_template .env
   source .env
 
-  scripts/create-web-env.sh
-  scripts/create-auth-env.sh
-  scripts/create-group-env.sh
-  scripts/create-message-env.sh
+  SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(24))")
+
+  scripts/create-web-env.sh "$SECRET_KEY"
+  scripts/create-auth-env.sh "$SECRET_KEY"
+  scripts/create-group-env.sh "$SECRET_KEY"
+  scripts/create-message-env.sh "$SECRET_KEY"
 
   docker login
   username="$DOCKER_USERNAME"

@@ -1,11 +1,12 @@
 import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, Response
-from sqlalchemy import create_engine, MetaData, select
+from sqlalchemy import create_engine, MetaData, select, delete, insert
 from sqlalchemy.exc import IntegrityError
 import secrets
 from prometheus_flask_exporter import PrometheusMetrics
-from prometheus_client import Gauge, CollectorRegistry, multiprocess, generate_latest, CONTENT_TYPE_LATEST, REGISTRY
+from prometheus_client import CollectorRegistry, multiprocess, generate_latest, CONTENT_TYPE_LATEST, REGISTRY
+from datetime import datetime, timedelta
 
 from models import db, User
 
@@ -43,6 +44,7 @@ metadata = MetaData()
 metadata.reflect(bind=engine)
 
 users_table = metadata.tables["users"]
+sessions_table = metadata.tables["_sessions"]
 
 # Auth init
 # TODO: Idk what to do with this - CHANGE?
@@ -153,11 +155,71 @@ def login():
 
         if user is None or not user.check_password(password):
             error = 'Incorrect Login!'
-
+    
     if error is None:
-        return jsonify({"user": {"id": user.id, "username": user.username}}), 200
+        with engine.begin() as conn:
+            conn.execute(
+                delete(sessions_table)
+                .where(sessions_table.c.user_id == user.id)
+            )
+
+        with engine.begin() as conn:
+            token = secrets.token_hex(32)
+            now = datetime.now()
+            conn.execute(
+                insert(sessions_table)
+                .values(session_id=token, user_id=user.id, created_at=now, expires_at=now + timedelta(minutes=60*24*30))
+            )
+
+        return jsonify({
+            "user": {"id": user.id, "username": user.username},
+            "session_token": token
+        }), 200
 
     return jsonify({"error": error}), 422
+
+@app.route('/api/session/validate', methods=["POST"])
+def validate_session():
+    token = request.form.get("session_token")
+    if not token:
+        return jsonify({"valid": False}), 400
+
+    result = None
+    with engine.connect() as conn:
+        result = conn.execute(
+            select(sessions_table).where(sessions_table.c.session_id == token)
+        ).mappings().first()
+
+    if result and result["expires_at"] > datetime.now():
+        user = User.query.get(result["user_id"])
+        return jsonify({
+            "valid": True,
+            "user": {"id": user.id, "username": user.username}
+        }), 200
+    else:
+        if result["expires_at"] < datetime.now():
+            with engine.begin() as conn:
+                conn.execute(
+                    delete(sessions_table)
+                    .where(sessions_table.c.session_id == token)
+                )
+        return jsonify({"valid": False}), 400
+
+@app.route('/api/logout', methods=["POST"])
+def logout():
+    token = request.form.get("session_token")
+    if not token:
+        return jsonify({"error": "Missing token"}), 400
+    
+    # TODO: add verification to see if there is a session in the first place
+
+    with engine.begin() as conn:
+        conn.execute(
+            delete(sessions_table)
+            .where(sessions_table.c.session_id == token)
+        )
+
+    return jsonify({"success": True}), 200
 
     
 # Creates tables and starts app
