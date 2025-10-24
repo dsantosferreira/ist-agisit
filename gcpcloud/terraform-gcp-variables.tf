@@ -30,5 +30,5 @@ variable "GCP_ZONE" {
 
 # Minimum required
 variable "DISK_SIZE" {
-    default = "15"
+    default = "100"
 }

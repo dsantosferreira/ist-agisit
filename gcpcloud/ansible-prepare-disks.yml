@@ -1,0 +1,77 @@
+# ansible/prepare_disks.yml
+
+- name: Prepare and mount persistent disks on worker1
+  hosts: worker1
+  become: true
+  tasks:
+    - name: Create mount points
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - /mnt/auth-db-data
+        - /mnt/group-db-data
+        - /mnt/message-db-data
+
+    - name: Create ext4 filesystems if missing
+      ansible.builtin.filesystem:
+        fstype: ext4
+        dev: "{{ item }}"
+      loop:
+        - /dev/disk/by-id/google-db-auth
+        - /dev/disk/by-id/google-db-group
+        - /dev/disk/by-id/google-db-message
+      ignore_errors: true
+
+    - name: Mount disks
+      ansible.builtin.mount:
+        path: "{{ item.path }}"
+        src: "{{ item.src }}"
+        fstype: ext4
+        state: mounted
+      loop:
+        - { path: /mnt/auth-db-data,    src: /dev/disk/by-id/google-db-auth }
+        - { path: /mnt/group-db-data,   src: /dev/disk/by-id/google-db-group }
+        - { path: /mnt/message-db-data, src: /dev/disk/by-id/google-db-message }
+
+    - name: Persist mounts in fstab
+      ansible.builtin.mount:
+        path: "{{ item.path }}"
+        src: "{{ item.src }}"
+        fstype: ext4
+        opts: defaults
+        state: present
+      loop:
+        - { path: /mnt/auth-db-data,    src: /dev/disk/by-id/google-db-auth }
+        - { path: /mnt/group-db-data,   src: /dev/disk/by-id/google-db-group }
+        - { path: /mnt/message-db-data, src: /dev/disk/by-id/google-db-message }
+
+    - name: Create Postgres subdirectories under each mounted volume
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: 999 # postgres UID inside the container
+        group: 999
+        mode: '0755'
+      loop:
+        - /mnt/auth-db-data/pgdata
+        - /mnt/group-db-data/pgdata
+        - /mnt/message-db-data/pgdata
+
+    - name: Check if pgdata directories are empty
+      ansible.builtin.find:
+        paths: "{{ item }}"
+        file_type: any
+      register: pgdata_contents
+      loop:
+        - /mnt/auth-db-data/pgdata
+        - /mnt/group-db-data/pgdata
+        - /mnt/message-db-data/pgdata
+
+    - name: Initialize only new (empty) Postgres data directories
+      ansible.builtin.shell: |
+        echo "Initializing new PostgreSQL volume at {{ item.item }}"
+        rm -rf {{ item.item }}/* || true
+      when: item.matched == 0
+      loop: "{{ pgdata_contents.results }}"
