@@ -1,93 +1,62 @@
-# agisit25-g7
+# Instant Messaging Application agisit25-g7 
 
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.rnl.tecnico.ulisboa.pt/agisit/agisit25-g7.git
-git branch -M master
-git push -uf origin master
-```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab.rnl.tecnico.ulisboa.pt/agisit/agisit25-g7/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
+## Authors
+- Henrique Caroço - 103860
+- Sofia Du - 104195
+- Daniel Ferreira - 112291
 
 ## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+![Diagram](images/diagram.png)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+The goal of the project is to provision and deploy a tiered Microservices-based containerized Web Application on a Public
+Cloud provider, in our case Google Cloud. We deployed our application by using tools such as Terraform, Ansible and
+Kubernetes to automate the process as seamlessly as possible.
+The application consists of an instant messaging application where users are able to register in the system, login, and send
+messages to other users, with support for group chats. It also supports holding messages to offline users, notifying them of the
+messages when they come back online.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## Local Deployment
+To run the project locally using Docker, follow these steps:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### 1. Configure environment variables
+Update the environment template file (`.env_template`) with the values for the database credentials
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### 2. Create the local containers
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+- In the root of the repository run "just start-local-docker" to start the application locally.
+- To stop and remove the containers run "just stop-local"
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Cloud deployment
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### 1. Configure environment variables
+Update the environment template file (`.env_template`) with the values for the database credentials, the Grafana admin password and the Docker username of the registry that will be used to push the microservices and web app Docker images.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### 2. Configuration
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+In Google Cloud Platform:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+- Create a Google Cloud project
+- Enable the Google Compute Engine API
+- Create a Compute Engine API key your to access the GCP service (Dashboard - IAM and Administrator - Service Account - Manage Keys - Create a new Key - Export JSON) and save it in the folder you desire.
 
-## License
-For open source projects, say how it is licensed.
+Next, in the gcpcloud/terraform-gcp-variables.tf file, replace the variable "GCP_PROJECT_ID" with the project ID, found in the project's dashboard. Update the "CREDENTIALS_FILE" variable as well, with the path to your Compute Engine API key.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### 3. Deploy the application
+
+- In the root of the repository run "just deploy". You will be prompted to select a location and password for the ssh key. Press enter whenever prompted.
+- After the ansible playbooks stop running, check the output of the file "gcpcloud/gcphosts" and select an IP address of one of the workers. You can access the website by accessing "http://<WORKER_IP>:30510" and the Grafana service by accessing "http://<WORKER_IP>:30511"
+- If you want to test the database persistence in the root of the repository run "just teardown-gcp" followed by "just stop-gcp" and "just deploy" once again. When the application is deployed you will observe that the data remains persistent. Finally remove the Google Persistent Disks manually in the Google Cloud website whenever you want to destroy them and shut down the infrastructure with "just teardown-gcp".
+
+## Application screenshots
+
+### Login page
+![Diagram](images/login_page.png)
+
+### Main page
+![Diagram](images/main_page.png)
+
+### Create a new chat 
+![Diagram](images/start_new_chat.png)
+
+### Grafana Dashboard 
+![Diagram](images/grafana_dashboard.png)
